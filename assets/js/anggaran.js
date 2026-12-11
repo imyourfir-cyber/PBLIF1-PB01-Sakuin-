@@ -5,12 +5,14 @@ const formAnggaran = $('#form-anggaran');
 $('#judul-bulan').textContent = 'Batas Pengeluaran – ' + NAMA_BULAN[sekarang.getMonth()] + ' ' + tahun;
 
 // Pilihan "Berlaku untuk": total bulanan + semua kategori pengeluaran
-$('#pilih-kategori').innerHTML =
-  '<option value="">Semua pengeluaran (total bulanan)</option>' +
-  daftarKategori
-    .filter(k => k.jenis === 'Pengeluaran')
-    .map(k => `<option value="${k.id}">${amankan(k.nama)}</option>`)
-    .join('');
+function isiPilihan() {
+  $('#pilih-kategori').innerHTML =
+    '<option value="">Semua pengeluaran (total bulanan)</option>' +
+    daftarKategori
+      .filter(k => k.jenis === 'Pengeluaran')
+      .map(k => `<option value="${k.id}">${amankan(k.nama)}</option>`)
+      .join('');
+}
 
 
 /* ---------- 1. Tampilkan kartu anggaran ---------- */
@@ -54,7 +56,11 @@ function tampilkan() {
     </div></div></div>`;
 }
 
-tampilkan();
+// tunggu data dimuat dari server (lihat app.js), baru tampilkan
+siap.then(() => {
+  isiPilihan();
+  tampilkan();
+});
 
 
 /* ---------- 2. Atur, ubah, hapus ---------- */
@@ -73,32 +79,35 @@ function editAnggaran(id) {
   bukaModal('modal-anggaran');
 }
 
-function hapusAnggaran(id) {
+async function hapusAnggaran(id) {
   if (!konfirmasiHapus()) return;
 
-  daftarAnggaran = daftarAnggaran.filter(a => a.id !== id);
-  simpanData('anggaran', daftarAnggaran);
-  tampilkan();
-  toast('Data berhasil dihapus.');
+  const berhasil = await coba(async () => {
+    await api('anggaran.php', { method: 'DELETE', query: { id } });
+    await muatData();
+  });
+
+  if (berhasil) {
+    tampilkan();
+    toast('Data berhasil dihapus.');
+  }
 }
 
-formAnggaran.onsubmit = ev => {
+formAnggaran.onsubmit = async ev => {
   ev.preventDefault();
   const f = formAnggaran;
   const kategoriId = f.kategori.value ? Number(f.kategori.value) : null;   // null = total bulanan
   const batas = Number(f.batas.value);
 
-  // satu batas untuk satu kategori: kalau sudah ada, cukup ubah nilainya
-  const sudahAda = daftarAnggaran.find(a => a.kategoriId === kategoriId);
+  // satu batas untuk satu kategori: kalau sudah ada, server cukup mengubah nilainya
+  const berhasil = await coba(async () => {
+    await api('anggaran.php', { method: 'POST', body: { kategoriId, batas } });
+    await muatData();
+  });
 
-  if (sudahAda) {
-    sudahAda.batas = batas;
-  } else {
-    daftarAnggaran.push({ id: idBaru(daftarAnggaran), kategoriId, batas });
+  if (berhasil) {
+    tutupModal('modal-anggaran');
+    tampilkan();
+    toast('Batas pengeluaran disimpan.');
   }
-
-  simpanData('anggaran', daftarAnggaran);
-  tutupModal('modal-anggaran');
-  tampilkan();
-  toast('Batas pengeluaran disimpan.');
 };
