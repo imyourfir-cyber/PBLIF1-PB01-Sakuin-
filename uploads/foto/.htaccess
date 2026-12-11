@@ -1,0 +1,5 @@
+# Hanya gambar yang boleh diakses di folder ini; skrip PHP tidak boleh jalan
+<FilesMatch "\.(php|phtml|phar|php[0-9])$">
+  Require all denied
+</FilesMatch>
+Options -ExecCGI -Indexes
