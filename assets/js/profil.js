@@ -1,7 +1,6 @@
 /* profil.js : halaman profil (lihat, ubah data, ganti foto) */
 
 const formProfil = $('#form-profil');
-const FOTO_AWAL = '../assets/img/user_1.jpg';
 
 
 /* ---------- 1. Tampilkan data ---------- */
@@ -21,8 +20,11 @@ function tampilkan() {
     </div>`).join('');
 }
 
-$('#foto-profil').src = user.foto || FOTO_AWAL;
-tampilkan();
+// tunggu data dimuat dari server (lihat app.js), baru tampilkan
+siap.then(() => {
+  $('#foto-profil').src = urlFoto(user);
+  tampilkan();
+});
 
 
 /* ---------- 2. Ubah profil ---------- */
@@ -35,44 +37,58 @@ function ubahProfil() {
   bukaModal('modal-profil');
 }
 
-formProfil.onsubmit = ev => {
+formProfil.onsubmit = async ev => {
   ev.preventDefault();
 
-  user.nama = formProfil.nama.value.trim();
-  user.email = formProfil.email.value.trim();
-  user.nim = formProfil.nim.value.trim();
-  simpanUser();
+  const berhasil = await coba(async () => {
+    user = (await api('profil.php', {
+      method: 'PUT',
+      body: {
+        nama: formProfil.nama.value.trim(),
+        email: formProfil.email.value.trim(),
+        nim: formProfil.nim.value.trim(),
+      },
+    })).data;
+  });
 
-  $('#nama-user').textContent = user.nama;     // nama di topbar ikut berubah
-  tampilkan();
-  tutupModal('modal-profil');
-  toast('Profil berhasil disimpan.');
+  if (berhasil) {
+    $('#nama-user').textContent = user.nama;     // nama di topbar ikut berubah
+    $('#menu-nama').textContent = user.nama;
+    tampilkan();
+    tutupModal('modal-profil');
+    toast('Profil berhasil disimpan.');
+  }
 };
 
 
 /* ---------- 3. Ganti foto ---------- */
 
-$('#input-foto').onchange = ev => {
+$('#input-foto').onchange = async ev => {
   const file = ev.target.files[0];
   if (!file) return;
 
-  // hanya JPEG, PNG, atau WebP dengan ukuran maksimal 2 MB
+  // pemeriksaan awal di browser; server memeriksa sekali lagi dari isi file
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    ev.target.value = '';
     return toast('Format foto harus JPEG, PNG, atau WebP.', true);
   }
-  if (file.size > 2 * 1024 * 1024) return toast('Foto maksimal 2 MB.', true);
+  if (file.size > 2 * 1024 * 1024) {
+    ev.target.value = '';
+    return toast('Foto maksimal 2 MB.', true);
+  }
 
-  // FileReader mengubah gambar menjadi teks (data URL) supaya bisa disimpan di localStorage
-  const pembaca = new FileReader();
+  // foto dikirim ke server (api/foto.php) dan disimpan di folder uploads/foto
+  const data = new FormData();
+  data.append('foto', file);
 
-  pembaca.onload = () => {
-    user.foto = pembaca.result;
-    simpanUser();
+  const berhasil = await coba(async () => {
+    user = (await api('foto.php', { method: 'POST', body: data })).data;
+  });
+  ev.target.value = '';                          // supaya foto yang sama bisa dipilih lagi
 
-    $('#foto-profil').src = user.foto;
-    $('#foto-user').src = user.foto;            // foto di topbar ikut berubah
+  if (berhasil) {
+    $('#foto-profil').src = urlFoto(user);
+    $('#foto-user').src = urlFoto(user);         // foto di topbar ikut berubah
     toast('Foto profil berhasil diubah.');
-  };
-
-  pembaca.readAsDataURL(file);
+  }
 };
