@@ -7,9 +7,11 @@ const formTransaksi = $('#form-transaksi');
 /* ---------- 1. Isi pilihan kategori ---------- */
 
 // Pilihan kategori pada filter (semua kategori)
-$('#filter-kategori').innerHTML =
-  '<option value="">Semua Kategori</option>' +
-  daftarKategori.map(k => `<option value="${k.id}">${amankan(k.nama)}</option>`).join('');
+function isiFilterKategori() {
+  $('#filter-kategori').innerHTML =
+    '<option value="">Semua Kategori</option>' +
+    daftarKategori.map(k => `<option value="${k.id}">${amankan(k.nama)}</option>`).join('');
+}
 
 // Pilihan kategori pada form: hanya kategori yang jenisnya sama dengan jenis yang dipilih
 function isiKategoriForm(jenis, dipilih) {
@@ -70,7 +72,11 @@ formFilter.onsubmit = ev => {
   tampilkan();
 };
 
-tampilkan();
+// tunggu data dimuat dari server (lihat app.js), baru tampilkan
+siap.then(() => {
+  isiFilterKategori();
+  tampilkan();
+});
 
 
 /* ---------- 3. Tambah, ubah, hapus ---------- */
@@ -99,17 +105,22 @@ function editTransaksi(id) {
   bukaModal('modal-transaksi');
 }
 
-function hapusTransaksi(id) {
+async function hapusTransaksi(id) {
   if (!konfirmasiHapus()) return;
 
-  daftarTransaksi = daftarTransaksi.filter(t => t.id !== id);
-  simpanData('transaksi', daftarTransaksi);
-  tampilkan();
-  toast('Data berhasil dihapus.');
+  const berhasil = await coba(async () => {
+    await api('transaksi.php', { method: 'DELETE', query: { id } });
+    await muatData();
+  });
+
+  if (berhasil) {
+    tampilkan();
+    toast('Data berhasil dihapus.');
+  }
 }
 
-// Tombol Simpan: kalau idTransaksi terisi berarti ubah, kalau kosong berarti tambah baru
-formTransaksi.onsubmit = ev => {
+// Tombol Simpan: kalau idTransaksi terisi berarti ubah (PUT), kalau kosong berarti tambah baru (POST)
+formTransaksi.onsubmit = async ev => {
   ev.preventDefault();
   const f = formTransaksi;
 
@@ -122,14 +133,16 @@ formTransaksi.onsubmit = ev => {
 
   if (!data.kategoriId) return toast('Pilih kategori dulu.', true);
 
-  if (f.idTransaksi.value) {
-    Object.assign(daftarTransaksi.find(t => t.id === Number(f.idTransaksi.value)), data);
-  } else {
-    daftarTransaksi.push({ id: idBaru(daftarTransaksi), ...data });
-  }
+  const id = Number(f.idTransaksi.value);
 
-  simpanData('transaksi', daftarTransaksi);
-  tutupModal('modal-transaksi');
-  tampilkan();
-  toast('Transaksi berhasil disimpan.');
+  const berhasil = await coba(async () => {
+    await api('transaksi.php', { method: id ? 'PUT' : 'POST', body: id ? { id, ...data } : data });
+    await muatData();
+  });
+
+  if (berhasil) {
+    tutupModal('modal-transaksi');
+    tampilkan();
+    toast('Transaksi berhasil disimpan.');
+  }
 };
