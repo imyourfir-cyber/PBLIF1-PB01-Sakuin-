@@ -41,18 +41,23 @@ tandaiTema();
 
 
 /* ---------- 3. Ubah password ---------- */
+// Password lama diperiksa oleh server, lalu password baru disimpan sebagai hash.
 
-$('#form-password').onsubmit = ev => {
+$('#form-password').onsubmit = async ev => {
   ev.preventDefault();
   const f = ev.target;
 
-  if (f.lama.value !== user.password) return toast('Password lama salah.', true);
   if (f.baru.value !== f.konfirmasi.value) return toast('Konfirmasi password tidak sama.', true);
 
-  user.password = f.baru.value;
-  simpanUser();
+  const berhasil = await coba(() => api('auth.php', {
+    method: 'POST',
+    query: { aksi: 'ganti_password' },
+    body: { lama: f.lama.value, baru: f.baru.value, konfirmasi: f.konfirmasi.value },
+  }));
 
-  tutupModal('modal-password');
-  f.reset();
-  toast('Password berhasil diubah.');
+  if (berhasil) {
+    tutupModal('modal-password');
+    f.reset();
+    toast('Password berhasil diubah.');
+  }
 };
