@@ -50,7 +50,7 @@ function tampilkan() {
   $('#saldo-tersedia').textContent = rupiah(saldo);
 }
 
-tampilkan();
+siap.then(tampilkan);    // tunggu data dimuat dari server (lihat app.js)
 
 
 /* ---------- 2. Target: tambah, ubah, hapus ---------- */
@@ -73,32 +73,37 @@ function editTarget(id) {
   bukaModal('modal-target');
 }
 
-function hapusTarget(id) {
+async function hapusTarget(id) {
   if (!konfirmasiHapus()) return;
 
-  daftarTarget = daftarTarget.filter(t => t.id !== id);
-  daftarSetoran = daftarSetoran.filter(s => s.targetId !== id);    // setoran target ini ikut dihapus
-  simpanData('target', daftarTarget);
-  simpanData('setoran', daftarSetoran);
-  tampilkan();
-  toast('Data berhasil dihapus.');
+  // setoran target ini ikut dihapus oleh database
+  const berhasil = await coba(async () => {
+    await api('tabungan.php', { method: 'DELETE', query: { res: 'target', id } });
+    await muatData();
+  });
+
+  if (berhasil) {
+    tampilkan();
+    toast('Data berhasil dihapus.');
+  }
 }
 
-formTarget.onsubmit = ev => {
+formTarget.onsubmit = async ev => {
   ev.preventDefault();
   const f = formTarget;
   const data = { nama: f.nama.value.trim(), target: Number(f.jumlah.value) };
+  const id = Number(f.idTarget.value);       // 0 kalau kosong (tambah baru)
 
-  if (f.idTarget.value) {
-    Object.assign(daftarTarget.find(t => t.id === Number(f.idTarget.value)), data);
-  } else {
-    daftarTarget.push({ id: idBaru(daftarTarget), ...data });
+  const berhasil = await coba(async () => {
+    await api('tabungan.php', { method: id ? 'PUT' : 'POST', query: { res: 'target' }, body: id ? { id, ...data } : data });
+    await muatData();
+  });
+
+  if (berhasil) {
+    tutupModal('modal-target');
+    tampilkan();
+    toast('Target tabungan disimpan.');
   }
-
-  simpanData('target', daftarTarget);
-  tutupModal('modal-target');
-  tampilkan();
-  toast('Target tabungan disimpan.');
 };
 
 
@@ -114,19 +119,22 @@ function nabung(id) {
   bukaModal('modal-setor');
 }
 
-formSetor.onsubmit = ev => {
+formSetor.onsubmit = async ev => {
   ev.preventDefault();
   const f = formSetor;
 
-  daftarSetoran.push({
-    id: idBaru(daftarSetoran),
-    tanggal: f.tanggal.value,
-    targetId: Number(f.idTarget.value),
-    nominal: Number(f.nominal.value),
+  const berhasil = await coba(async () => {
+    await api('tabungan.php', {
+      method: 'POST',
+      query: { res: 'setoran' },
+      body: { tanggal: f.tanggal.value, targetId: Number(f.idTarget.value), nominal: Number(f.nominal.value) },
+    });
+    await muatData();
   });
 
-  simpanData('setoran', daftarSetoran);
-  tutupModal('modal-setor');
-  tampilkan();
-  toast('Setoran berhasil. Makin dekat ke targetmu!');
+  if (berhasil) {
+    tutupModal('modal-setor');
+    tampilkan();
+    toast('Setoran berhasil. Makin dekat ke targetmu!');
+  }
 };
