@@ -3,26 +3,37 @@
 // Alamat login.html?logout=1 berarti pengguna menekan Logout
 const logout = new URLSearchParams(location.search).get('logout');
 
-if (logout) {
-  localStorage.removeItem('sk_session');              // hapus tanda sudah login
-} else if (user) {
-  location.replace('../pages/dashboard.html');        // sudah login -> langsung ke dashboard
+async function periksaSesi() {
+  try {
+    if (logout) {
+      await api('auth.php', { method: 'POST', query: { aksi: 'logout' }, body: {} });   // hapus sesi di server
+      return;
+    }
+    // sudah login -> langsung ke dashboard
+    const akun = (await api('auth.php', { query: { aksi: 'me' } })).data;
+    if (akun) location.replace(akun.wajibGanti ? 'ganti-password.html' : '../pages/dashboard.html');
+  } catch (e) {
+    $('#error').textContent = e.message;
+  }
 }
 
-$('#form-login').onsubmit = ev => {
+periksaSesi();
+
+$('#form-login').onsubmit = async ev => {
   ev.preventDefault();
   const f = ev.target;
+  $('#error').textContent = '';
 
-  // cari akun dengan username yang diketik
-  const username = f.username.value.trim().toLowerCase();
-  const akun = ambilUsers().find(u => u.username.toLowerCase() === username);
+  try {
+    const akun = (await api('auth.php', {
+      method: 'POST',
+      query: { aksi: 'login' },
+      body: { username: f.username.value.trim(), password: f.password.value },
+    })).data;
 
-  if (!akun || akun.password !== f.password.value) {
-    $('#error').textContent = 'Username atau password salah.';
-    return;
+    // berhasil: pindah halaman
+    location.href = akun.wajibGanti ? 'ganti-password.html' : '../pages/dashboard.html';
+  } catch (e) {
+    $('#error').textContent = e.message;       // contoh: "Username atau password salah."
   }
-
-  // simpan tanda login, lalu pindah halaman
-  localStorage.setItem('sk_session', akun.username);
-  location.href = akun.wajibGanti ? 'ganti-password.html' : '../pages/dashboard.html';
 };
