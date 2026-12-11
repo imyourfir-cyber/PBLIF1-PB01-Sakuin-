@@ -1,18 +1,12 @@
 /* register.js : halaman daftar akun */
 
-// Periksa isi form. Kembalikan pesan error pertama, atau '' kalau semuanya benar.
-function periksaForm(f, users) {
+// Periksa isi form di browser dulu (cepat). Kembalikan pesan error pertama, atau '' kalau benar.
+// Pemeriksaan username/email kembar dilakukan server.
+function periksaForm(f) {
   const username = f.username.value.trim();
-  const email = f.email.value.trim().toLowerCase();
 
   if (!/^[A-Za-z0-9_.]{3,50}$/.test(username)) {
     return 'Username 3-50 karakter: huruf, angka, titik, atau garis bawah.';
-  }
-  if (users.some(u => u.username.toLowerCase() === username.toLowerCase())) {
-    return 'Username sudah dipakai.';
-  }
-  if (users.some(u => (u.email || '').toLowerCase() === email)) {
-    return 'Email sudah terdaftar.';
   }
   if (f.password.value.length < 6) {
     return 'Password minimal 6 karakter.';
@@ -23,27 +17,35 @@ function periksaForm(f, users) {
   return '';
 }
 
-$('#form-daftar').onsubmit = ev => {
+$('#form-daftar').onsubmit = async ev => {
   ev.preventDefault();
   const f = ev.target;
-  const users = ambilUsers();
 
-  const error = periksaForm(f, users);
+  const error = periksaForm(f);
   if (error) {
     $('#error').textContent = error;
     return;
   }
+  $('#error').textContent = '';
 
-  // tambah akun baru, lalu pindah ke halaman login
-  users.push({
-    nama: f.nama.value.trim(),
-    username: f.username.value.trim(),
-    email: f.email.value.trim(),
-    nim: '',
-    password: f.password.value,
-  });
-  simpanUsers(users);
+  try {
+    await api('auth.php', {
+      method: 'POST',
+      query: { aksi: 'register' },
+      body: {
+        nama: f.nama.value.trim(),
+        username: f.username.value.trim(),
+        email: f.email.value.trim(),
+        password: f.password.value,
+        konfirmasi: f.konfirmasi.value,
+      },
+    });
+  } catch (e) {
+    $('#error').textContent = e.message;       // contoh: "Username sudah dipakai."
+    return;
+  }
 
+  // akun tersimpan di database, pindah ke halaman login
   pesanNanti('Akun berhasil dibuat. Silakan masuk.');
   location.href = 'login.html';
 };
