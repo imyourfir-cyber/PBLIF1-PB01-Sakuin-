@@ -1,0 +1,4 @@
+config/email.php
+uploads/foto/*
+!uploads/foto/.gitkeep
+!uploads/foto/.htaccess
