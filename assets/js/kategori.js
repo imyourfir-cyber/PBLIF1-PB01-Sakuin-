@@ -42,7 +42,7 @@ $('#form-cari').onsubmit = ev => {
   tampilkan();
 };
 
-tampilkan();
+siap.then(tampilkan);    // tunggu data dimuat dari server (lihat app.js)
 
 
 /* ---------- 2. Tambah, ubah, hapus ---------- */
@@ -66,40 +66,44 @@ function editKategori(id) {
   bukaModal('modal-kategori');
 }
 
-function hapusKategori(id) {
-  // kategori yang masih dipakai transaksi tidak boleh dihapus
+async function hapusKategori(id) {
+  // kategori yang masih dipakai transaksi tidak boleh dihapus (server juga memeriksa ini)
   if (daftarTransaksi.some(t => t.kategoriId === id)) {
     return toast('Kategori masih dipakai transaksi, hapus transaksinya dulu.', true);
   }
   if (!konfirmasiHapus()) return;
 
-  daftarKategori = daftarKategori.filter(k => k.id !== id);
-  daftarAnggaran = daftarAnggaran.filter(a => a.kategoriId !== id);   // anggaran kategori ini ikut dihapus
-  simpanData('kategori', daftarKategori);
-  simpanData('anggaran', daftarAnggaran);
-  tampilkan();
-  toast('Data berhasil dihapus.');
+  // anggaran kategori ini ikut dihapus oleh database
+  const berhasil = await coba(async () => {
+    await api('kategori.php', { method: 'DELETE', query: { id } });
+    await muatData();
+  });
+
+  if (berhasil) {
+    tampilkan();
+    toast('Data berhasil dihapus.');
+  }
 }
 
-formKategori.onsubmit = ev => {
+formKategori.onsubmit = async ev => {
   ev.preventDefault();
   const f = formKategori;
   const nama = f.nama.value.trim();
   const jenis = f.jenis.value;
   const id = Number(f.idKategori.value);       // 0 kalau kosong (tambah baru)
 
-  // nama yang sama dalam satu jenis tidak boleh
+  // nama yang sama dalam satu jenis tidak boleh (server juga memeriksa ini)
   const kembar = daftarKategori.some(k => k.id !== id && k.jenis === jenis && k.nama.toLowerCase() === nama.toLowerCase());
   if (kembar) return toast('Kategori sudah ada.', true);
 
-  if (id) {
-    Object.assign(daftarKategori.find(k => k.id === id), { nama, jenis });
-  } else {
-    daftarKategori.push({ id: idBaru(daftarKategori), nama, jenis });
-  }
+  const berhasil = await coba(async () => {
+    await api('kategori.php', { method: id ? 'PUT' : 'POST', body: id ? { id, nama, jenis } : { nama, jenis } });
+    await muatData();
+  });
 
-  simpanData('kategori', daftarKategori);
-  tutupModal('modal-kategori');
-  tampilkan();
-  toast('Kategori berhasil disimpan.');
+  if (berhasil) {
+    tutupModal('modal-kategori');
+    tampilkan();
+    toast('Kategori berhasil disimpan.');
+  }
 };
