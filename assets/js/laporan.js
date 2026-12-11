@@ -171,4 +171,4 @@ form.onsubmit = ev => {
   tampilkan();
 };
 
-tampilkan();
+siap.then(tampilkan);    // tunggu data dimuat dari server
