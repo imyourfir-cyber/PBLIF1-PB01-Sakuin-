@@ -5,7 +5,6 @@ require __DIR__ . '/../config/helper.php';
 $u = wajibLogin();
 $uid = (int) $u['id'];
 
-// Ambil dan periksa nama + jenis dari input
 function bacaKategori(array $in, int $uid, int $idSendiri = 0): array {
     $nama  = teks($in['nama'] ?? '', 'Nama kategori', 50);
     $jenis = $in['jenis'] ?? '';
@@ -30,15 +29,34 @@ switch (metode()) {
     case 'PUT':
         $in = masukan();
         $id = idDari($in['id'] ?? null);
-        if (!milik('kategori', $id, $uid)) {
-            gagal('Kategori tidak ditemukan.', 404);
-        }
-        [$nama, $jenis] = bacaKategori($in, $uid, $id);
-        q("UPDATE kategori SET nama = ?, jenis = ? WHERE id = ? AND user_id = ?", 'ssii', [$nama, $jenis, $id, $uid]);
-        // anggaran hanya untuk kategori pengeluaran
-        if ($jenis !== 'Pengeluaran') {
-            q("DELETE FROM anggaran WHERE kategori_id = ? AND user_id = ?", 'ii', [$id, $uid]);
-        }
+        denganKunciSaldo($uid, function () use ($in, $id, $uid) {
+            $lama = satu(q("SELECT jenis FROM kategori WHERE id = ? AND user_id = ?", 'ii', [$id, $uid]));
+            if (!$lama) {
+                gagal('Kategori tidak ditemukan.', 404);
+            }
+            [$nama, $jenis] = bacaKategori($in, $uid, $id);
+
+            if ($lama['jenis'] !== $jenis && $jenis === 'Pengeluaran') {
+                $totalKategori = (int) (satu(q(
+                    "SELECT COALESCE(SUM(nominal), 0) AS total FROM transaksi WHERE user_id = ? AND kategori_id = ?",
+                    'ii', [$uid, $id]
+                ))['total'] ?? 0);
+
+                if ($totalKategori > 0) {
+                    $saldoSekarang = saldoUser($uid);
+                    pastikanSaldoTidakMinus(
+                        $saldoSekarang,
+                        $saldoSekarang - (2 * $totalKategori),
+                        'mengubah jenis kategori ini ke Pengeluaran'
+                    );
+                }
+            }
+
+            q("UPDATE kategori SET nama = ?, jenis = ? WHERE id = ? AND user_id = ?", 'ssii', [$nama, $jenis, $id, $uid]);
+            if ($jenis !== 'Pengeluaran') {
+                q("DELETE FROM anggaran WHERE kategori_id = ? AND user_id = ?", 'ii', [$id, $uid]);
+            }
+        });
         keluar(['id' => $id]);
 
     case 'DELETE':
@@ -50,7 +68,7 @@ switch (metode()) {
         if ($dipakai > 0) {
             gagal('Kategori masih dipakai transaksi, hapus transaksinya dulu.', 409);
         }
-        q("DELETE FROM kategori WHERE id = ? AND user_id = ?", 'ii', [$id, $uid]);   // anggarannya ikut terhapus (CASCADE)
+        q("DELETE FROM kategori WHERE id = ? AND user_id = ?", 'ii', [$id, $uid]);
         keluar(null);
 
     default:

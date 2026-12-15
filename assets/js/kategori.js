@@ -1,34 +1,61 @@
 /* kategori.js : halaman kategori (tampil, cari, tambah, ubah, hapus) */
 
-let jenisAktif = 'Pemasukan';     // tab yang sedang dipilih
+let jenisAktif = 'Pemasukan';
 const formKategori = $('#form-kategori');
 
 
 /* ---------- 1. Tampilkan tabel ---------- */
 
 function tampilkan() {
-  const kata = $('#form-cari').kata.value.toLowerCase();
-
+  const kata = $('#form-cari').kata.value.trim().toLowerCase();
   const hasil = daftarKategori.filter(k => k.jenis === jenisAktif && k.nama.toLowerCase().includes(kata));
+  const masuk = jenisAktif === 'Pemasukan';
+
+  // Tampilkan jumlah kategori pada masing-masing tab
+  document.querySelectorAll('#tab-jenis button').forEach(btn => {
+    const j = btn.dataset.jenis;
+    const n = daftarKategori.filter(k => k.jenis === j).length;
+    btn.textContent = `${j} (${n})`;
+  });
 
   $('#isi-tabel').innerHTML = hasil.map((k, i) => {
-    // total semua transaksi pada kategori ini
-    const total = totalNominal(daftarTransaksi.filter(t => t.kategoriId === k.id));
+    const jumlah = daftarTransaksi.filter(t => t.kategoriId === k.id);
+    const total = totalNominal(jumlah);
+    const dipakai = jumlah.length > 0;
 
     return `
       <tr>
-        <td>${i + 1}</td>
-        <td>${amankan(k.nama)}</td>
-        <td class="text-end">${rupiah(total)}</td>
-        <td class="text-end">
-          <button class="btn btn-sm btn-outline-secondary" onclick="editKategori(${k.id})">Edit</button>
-          <button class="btn btn-sm btn-outline-danger" onclick="hapusKategori(${k.id})">Hapus</button>
+        <td class="text-body-secondary">${i + 1}</td>
+        <td>
+          <div class="d-flex align-items-center gap-2">
+            <span class="icon-tile ${masuk ? 'icon-tile-emerald' : 'icon-tile-gold'}" style="width: 34px; height: 34px; font-size: 0.95rem;">
+              <i class="bi bi-tag"></i>
+            </span>
+            <div>
+              <div class="fw-semibold">${amankan(k.nama)}</div>
+              <small class="text-body-secondary">${jumlah.length} catatan</small>
+            </div>
+          </div>
+        </td>
+        <td class="text-end fw-bold tabular-nums ${masuk ? 'text-success' : 'text-danger'}">${rupiah(total)}</td>
+        <td class="text-end text-nowrap">
+          <button class="btn btn-glass-icon me-1" type="button" onclick="editKategori(${k.id})" title="Ubah kategori" aria-label="Ubah">
+            <i class="bi bi-pencil"></i>
+          </button>
+          <button class="btn btn-glass-icon text-danger ${dipakai ? 'opacity-50' : ''}" type="button" onclick="hapusKategori(${k.id})" title="${dipakai ? 'Masih dipakai di ' + jumlah.length + ' catatan' : 'Hapus kategori'}" aria-label="Hapus">
+            <i class="bi bi-trash3"></i>
+          </button>
         </td>
       </tr>`;
-  }).join('') || '<tr><td colspan="4" class="text-center text-body-secondary">Data tidak ditemukan.</td></tr>';
+  }).join('') || `
+    <tr>
+      <td colspan="4" class="text-center py-5 text-body-secondary">
+        <i class="bi bi-tags fs-2 opacity-50 d-block mb-2"></i>
+        Kategori tidak ditemukan.
+      </td>
+    </tr>`;
 }
 
-// Klik tab Pemasukan / Pengeluaran
 document.querySelectorAll('#tab-jenis button').forEach(tombol => {
   tombol.onclick = () => {
     jenisAktif = tombol.dataset.jenis;
@@ -42,7 +69,9 @@ $('#form-cari').onsubmit = ev => {
   tampilkan();
 };
 
-siap.then(tampilkan);    // tunggu data dimuat dari server (lihat app.js)
+$('#form-cari').kata.addEventListener('input', tampilkan);
+
+siap.then(tampilkan);
 
 
 /* ---------- 2. Tambah, ubah, hapus ---------- */
@@ -50,7 +79,7 @@ siap.then(tampilkan);    // tunggu data dimuat dari server (lihat app.js)
 function tambahKategori() {
   formKategori.reset();
   formKategori.idKategori.value = '';
-  formKategori.jenis.value = jenisAktif;          // jenis mengikuti tab yang aktif
+  formKategori.jenis.value = jenisAktif;
   $('#judul-modal').textContent = 'Tambah Kategori';
   bukaModal('modal-kategori');
 }
@@ -67,13 +96,11 @@ function editKategori(id) {
 }
 
 async function hapusKategori(id) {
-  // kategori yang masih dipakai transaksi tidak boleh dihapus (server juga memeriksa ini)
   if (daftarTransaksi.some(t => t.kategoriId === id)) {
-    return toast('Kategori masih dipakai transaksi, hapus transaksinya dulu.', true);
+    return toast('Kategori ini masih dipakai di catatan keuangan. Hapus atau ubah catatannya dulu ya.', true);
   }
-  if (!konfirmasiHapus()) return;
+  if (!(await konfirmasiHapus('Kategori dan batas pengeluaran terkait akan ikut terhapus.', 'Hapus Kategori?'))) return;
 
-  // anggaran kategori ini ikut dihapus oleh database
   const berhasil = await coba(async () => {
     await api('kategori.php', { method: 'DELETE', query: { id } });
     await muatData();
@@ -81,25 +108,46 @@ async function hapusKategori(id) {
 
   if (berhasil) {
     tampilkan();
-    toast('Data berhasil dihapus.');
+    toast('Kategori berhasil dihapus.');
   }
 }
 
 formKategori.onsubmit = async ev => {
   ev.preventDefault();
   const f = formKategori;
+  const tombol = $('#btn-simpan-kategori');
   const nama = f.nama.value.trim();
   const jenis = f.jenis.value;
-  const id = Number(f.idKategori.value);       // 0 kalau kosong (tambah baru)
+  const id = Number(f.idKategori.value);
 
-  // nama yang sama dalam satu jenis tidak boleh (server juga memeriksa ini)
   const kembar = daftarKategori.some(k => k.id !== id && k.jenis === jenis && k.nama.toLowerCase() === nama.toLowerCase());
   if (kembar) return toast('Kategori sudah ada.', true);
+
+  if (id) {
+    const lama = daftarKategori.find(k => k.id === id);
+    if (lama && lama.jenis !== jenis && jenis === 'Pengeluaran') {
+      const totalKat = totalNominal(daftarTransaksi.filter(t => t.kategoriId === id));
+      if (totalKat > 0) {
+        const { saldo } = hitungSaldo();
+        const cek = cekSaldoAman(saldo, saldo - 2 * totalKat);
+        if (!cek.aman) {
+          return toast(
+            `Jenis kategori belum bisa diubah ke Pengeluaran karena uang siap pakai akan kurang ${rupiah(cek.kekurangan)}.`,
+            true
+          );
+        }
+      }
+    }
+  }
+
+  setTombolLoading(tombol, true, 'Menyimpan...');
 
   const berhasil = await coba(async () => {
     await api('kategori.php', { method: id ? 'PUT' : 'POST', body: id ? { id, nama, jenis } : { nama, jenis } });
     await muatData();
   });
+
+  setTombolLoading(tombol, false);
 
   if (berhasil) {
     tutupModal('modal-kategori');
