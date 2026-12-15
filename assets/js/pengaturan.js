@@ -7,9 +7,8 @@ const saklarNotif = $('#saklar-notif');
 
 saklarNotif.checked = localStorage.getItem('notif') !== 'off';
 
-// tulisan ON / OFF di sebelah saklar
 function tandaiNotif() {
-  $('#label-notif').textContent = saklarNotif.checked ? 'ON' : 'OFF';
+  $('#label-notif').textContent = saklarNotif.checked ? 'Aktif' : 'Nonaktif';
 }
 
 tandaiNotif();
@@ -18,9 +17,9 @@ saklarNotif.onchange = () => {
   tandaiNotif();
   if (saklarNotif.checked) {
     localStorage.setItem('notif', 'on');
-    toast('Notifikasi dinyalakan.');
+    toast('Pemberitahuan diaktifkan.');
   } else {
-    toast('Notifikasi dimatikan.');          // ditampilkan sebelum benar-benar dimatikan
+    toast('Pemberitahuan dimatikan.');
     localStorage.setItem('notif', 'off');
   }
 };
@@ -36,18 +35,22 @@ function tandaiTema() {
 
 $('#tema-terang').onclick = () => { setTema('light'); tandaiTema(); };
 $('#tema-gelap').onclick = () => { setTema('dark'); tandaiTema(); };
+window.addEventListener('sakuin:tema', tandaiTema);
 
 tandaiTema();
 
 
 /* ---------- 3. Ubah password ---------- */
-// Password lama diperiksa oleh server, lalu password baru disimpan sebagai hash.
 
 $('#form-password').onsubmit = async ev => {
   ev.preventDefault();
   const f = ev.target;
+  const tombol = $('#btn-simpan-password');
 
+  if (f.baru.value.length < 6) return toast('Password baru minimal 6 karakter.', true);
   if (f.baru.value !== f.konfirmasi.value) return toast('Konfirmasi password tidak sama.', true);
+
+  setTombolLoading(tombol, true, 'Menyimpan...');
 
   const berhasil = await coba(() => api('auth.php', {
     method: 'POST',
@@ -55,9 +58,15 @@ $('#form-password').onsubmit = async ev => {
     body: { lama: f.lama.value, baru: f.baru.value, konfirmasi: f.konfirmasi.value },
   }));
 
+  setTombolLoading(tombol, false);
+
   if (berhasil) {
     tutupModal('modal-password');
     f.reset();
     toast('Password berhasil diubah.');
   }
 };
+
+siap.then(() => {
+  if (location.hash === '#password') bukaModal('modal-password');
+});
