@@ -1,7 +1,7 @@
 <?php
 /* tabungan.php : target tabungan dan setoran
    ?res=target   -> POST tambah | PUT ubah | DELETE hapus (?id=, setorannya ikut terhapus)
-   ?res=setoran  -> POST nabung | DELETE hapus (?id=) */
+   ?res=setoran  -> POST nabung (dengan penjagaan saldo) | DELETE hapus (?id=) */
 require __DIR__ . '/../config/helper.php';
 
 $u = wajibLogin();
@@ -43,16 +43,23 @@ if ($res === 'target') {
 if ($res === 'setoran') {
     if ($m === 'POST') {
         $in = masukan();
-        $targetId = idDari($in['targetId'] ?? null, 'Target');
-        $tgl = tanggal($in['tanggal'] ?? null);
-        $nom = nominal($in['nominal'] ?? null, 'Nominal');
+        $id = denganKunciSaldo($uid, function () use ($in, $uid) {
+            $targetId = idDari($in['targetId'] ?? null, 'Target');
+            $tgl = tanggal($in['tanggal'] ?? null);
+            $nom = nominal($in['nominal'] ?? null, 'Nominal');
 
-        if (!milik('target_tabungan', $targetId, $uid)) {
-            gagal('Target tidak ditemukan.', 404);
-        }
-        q("INSERT INTO setoran (user_id, target_id, tanggal, nominal) VALUES (?, ?, ?, ?)",
-          'iisi', [$uid, $targetId, $tgl, $nom]);
-        keluar(['id' => idBaru()], 201);
+            if (!milik('target_tabungan', $targetId, $uid)) {
+                gagal('Target tidak ditemukan.', 404);
+            }
+
+            $saldoSekarang = saldoUser($uid);
+            pastikanSaldoTidakMinus($saldoSekarang, $saldoSekarang - $nom, 'setoran tabungan ini');
+
+            q("INSERT INTO setoran (user_id, target_id, tanggal, nominal) VALUES (?, ?, ?, ?)",
+              'iisi', [$uid, $targetId, $tgl, $nom]);
+            return idBaru();
+        });
+        keluar(['id' => $id], 201);
     }
 
     if ($m === 'DELETE') {
