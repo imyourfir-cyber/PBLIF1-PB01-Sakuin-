@@ -1,12 +1,22 @@
 /* register.js : halaman daftar akun */
 
-// Periksa isi form di browser dulu (cepat). Kembalikan pesan error pertama, atau '' kalau benar.
-// Pemeriksaan username/email kembar dilakukan server.
+function tampilError(pesan) {
+  const el = $('#error');
+  el.textContent = pesan || '';
+  el.classList.toggle('d-none', !pesan);
+}
+
 function periksaForm(f) {
   const username = f.username.value.trim();
 
+  if (!f.nama.value.trim()) {
+    return 'Nama lengkap wajib diisi.';
+  }
   if (!/^[A-Za-z0-9_.]{3,50}$/.test(username)) {
     return 'Username 3-50 karakter: huruf, angka, titik, atau garis bawah.';
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.value.trim())) {
+    return 'Format email tidak valid.';
   }
   if (f.password.value.length < 6) {
     return 'Password minimal 6 karakter.';
@@ -20,13 +30,15 @@ function periksaForm(f) {
 $('#form-daftar').onsubmit = async ev => {
   ev.preventDefault();
   const f = ev.target;
+  const tombol = $('#btn-register');
 
   const error = periksaForm(f);
   if (error) {
-    $('#error').textContent = error;
+    tampilError(error);
     return;
   }
-  $('#error').textContent = '';
+  tampilError('');
+  setTombolLoading(tombol, true, 'Mendaftarkan...');
 
   try {
     await api('auth.php', {
@@ -41,11 +53,11 @@ $('#form-daftar').onsubmit = async ev => {
       },
     });
   } catch (e) {
-    $('#error').textContent = e.message;       // contoh: "Username sudah dipakai."
+    tampilError(e.message);
+    setTombolLoading(tombol, false);
     return;
   }
 
-  // akun tersimpan di database, pindah ke halaman login
   pesanNanti('Akun berhasil dibuat. Silakan masuk.');
   location.href = 'login.html';
 };

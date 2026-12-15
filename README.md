@@ -30,6 +30,7 @@ api/foto.php            POST unggah foto profil  -> disimpan di uploads/foto/
 api/kontak.php          POST pesan dari form Kontak di halaman utama
 admin/reset_password.php  alat admin (terminal) untuk reset password manual
 admin/tes_email.php     tes kirim email dari terminal
+assets/js/export.js     mesin ekspor Laporan & Transaksi ke PDF (.pdf) dan Excel (.xlsx) offline
 config/email.php        pengaturan SMTP Gmail (rahasia)
 config/surat.php        fungsi kirimEmail()
 auth/reset-password.html  halaman buat password baru dari link email
@@ -63,7 +64,7 @@ membuat password baru (`auth/reset-password.html`), lalu login. Di database hany
 
 ### Pengaturan email (wajib, sekali saja)
 
-1. Salin `config/email.contoh.php` menjadi `config/email.php`, lalu isi `sandi` dengan **Sandi Aplikasi Gmail** untuk `appsakuin@gmail.com`
+1. Buka `config/email.php`, isi `sandi` dengan **Sandi Aplikasi Gmail** untuk `appsakuin@gmail.com`
    (Akun Google → Keamanan → Verifikasi 2 Langkah → Sandi aplikasi). Bukan password login Gmail biasa.
 2. Pastikan `base_url` sesuai alamat aplikasi di browser.
 3. Database lama: jalankan `database/migrasi_reset_email.sql` sekali (atau impor ulang `sakuin.sql`).

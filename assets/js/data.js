@@ -8,12 +8,57 @@ const sekarang = new Date();
 const tahun = sekarang.getFullYear();
 const bulan = String(sekarang.getMonth() + 1).padStart(2, '0');
 
+function formatISO(tgl) {
+  const y = tgl.getFullYear();
+  const m = String(tgl.getMonth() + 1).padStart(2, '0');
+  const d = String(tgl.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
 // tanggalBulanIni(5) -> "2026-10-05"
 function tanggalBulanIni(hari) {
   return `${tahun}-${bulan}-${String(hari).padStart(2, '0')}`;
 }
 
 const hariIni = tanggalBulanIni(sekarang.getDate());
+const awalBulanIni = tanggalBulanIni(1);
+const akhirBulanIni = formatISO(new Date(tahun, sekarang.getMonth() + 1, 0));
+
+// Preset rentang tanggal cepat untuk filter Transaksi & Laporan
+function rentangPreset(kode) {
+  if (kode === 'hari') {
+    return { dari: hariIni, sampai: hariIni, label: 'Hari Ini' };
+  }
+  if (kode === '7hari') {
+    const d = new Date(sekarang);
+    d.setDate(sekarang.getDate() - 6);
+    return { dari: formatISO(d), sampai: hariIni, label: '7 Hari Terakhir' };
+  }
+  if (kode === 'bulan') {
+    return { dari: awalBulanIni, sampai: akhirBulanIni, label: `${NAMA_BULAN[sekarang.getMonth()]} ${tahun}` };
+  }
+  if (kode === 'bulan_lalu') {
+    const awal = new Date(tahun, sekarang.getMonth() - 1, 1);
+    const akhir = new Date(tahun, sekarang.getMonth(), 0);
+    return {
+      dari: formatISO(awal),
+      sampai: formatISO(akhir),
+      label: `${NAMA_BULAN[awal.getMonth()]} ${awal.getFullYear()}`,
+    };
+  }
+  return { dari: '', sampai: '', label: 'Semua Waktu' };
+}
+
+function labelPeriode(dari, sampai) {
+  if (!dari && !sampai) return 'Semua Waktu';
+  if (dari && sampai) {
+    if (dari === sampai) return formatTanggal(dari);
+    if (dari === awalBulanIni && sampai === akhirBulanIni) return `${NAMA_BULAN[sekarang.getMonth()]} ${tahun}`;
+    return `${formatTanggal(dari)} – ${formatTanggal(sampai)}`;
+  }
+  if (dari) return `Mulai ${formatTanggal(dari)}`;
+  return `Sampai ${formatTanggal(sampai)}`;
+}
 
 
 /* ========== 2. KOMUNIKASI DENGAN SERVER (folder api/) ========== */
@@ -95,15 +140,51 @@ const EMAIL_ADMIN = ['imyourfir@gmail.com', 'ghizellarahmaazzahra@gmail.com'];
 const NAMA_BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
                     'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 
-// 1500000 -> "Rp 1.500.000"
+// 1500000 -> "Rp 1.500.000" (mendukung angka negatif: "-Rp 200.000")
 function rupiah(angka) {
-  return 'Rp ' + Math.round(angka).toLocaleString('id-ID');
+  const bulat = Math.round(Number(angka) || 0);
+  if (bulat < 0) return '-Rp ' + Math.abs(bulat).toLocaleString('id-ID');
+  return 'Rp ' + bulat.toLocaleString('id-ID');
+}
+
+// 1500000 -> "1.500.000" (untuk tampilan input nominal)
+function formatRibuan(angka) {
+  const n = Math.round(Number(angka) || 0);
+  return n > 0 ? n.toLocaleString('id-ID') : '';
+}
+
+// Membaca angka bulat murni dari input nominal (baik "1.500.000" maupun "1500000")
+function angkaNominal(nilai) {
+  if (typeof nilai === 'number') return Number.isFinite(nilai) ? Math.round(nilai) : 0;
+  const bersih = String(nilai ?? '').replace(/\D/g, '');
+  return bersih ? Number(bersih) : 0;
+}
+
+// Mengisi nilai ke input nominal (otomatis diformat ribuan jika memakai data-rupiah)
+function isiInputNominal(input, nilai) {
+  if (!input) return;
+  const n = angkaNominal(nilai);
+  input.value = input.hasAttribute('data-rupiah') ? formatRibuan(n) : (n > 0 ? String(n) : '');
+}
+
+// Format persentase akurat (tidak membulatkan 99,7% menjadi 100% sebelum benar-benar penuh,
+// dan tidak membulatkan 100,2% menjadi 100% saat batas sudah terlewati)
+function formatPersen(pembilang, penyebut, batasAtas = null) {
+  if (!penyebut || penyebut <= 0 || !pembilang || pembilang <= 0) return '0%';
+  const mentah = (pembilang / penyebut) * 100;
+  if (mentah > 0 && mentah < 1) return '<1%';
+  let bulat = Math.round(mentah);
+  if (pembilang < penyebut && bulat >= 100) bulat = 99;
+  if (pembilang > penyebut && bulat <= 100) bulat = 101;
+  if (batasAtas !== null) bulat = Math.min(batasAtas, bulat);
+  return bulat + '%';
 }
 
 // "2026-10-05" -> "5 Okt 2026"
 function formatTanggal(teks) {
+  if (!teks || !teks.includes('-')) return '-';
   const [thn, bln, hari] = teks.split('-');
-  return Number(hari) + ' ' + NAMA_BULAN[bln - 1].slice(0, 3) + ' ' + thn;
+  return Number(hari) + ' ' + NAMA_BULAN[Number(bln) - 1].slice(0, 3) + ' ' + thn;
 }
 
 // Mengubah karakter < > & " ' supaya teks buatan pengguna aman dimasukkan ke HTML
@@ -127,7 +208,7 @@ function totalNominal(daftar) {
 
 // Ambil transaksi yang jenisnya 'Pemasukan' atau 'Pengeluaran'
 function transaksiJenis(jenis, daftar = daftarTransaksi) {
-  return daftar.filter(t => cariKategori(t.kategoriId).jenis === jenis);
+  return daftar.filter(t => cariKategori(t.kategoriId)?.jenis === jenis);
 }
 
 function transaksiBulanIni() {
@@ -144,7 +225,17 @@ function hitungSaldo() {
   const masuk = totalNominal(transaksiJenis('Pemasukan'));
   const keluar = totalNominal(transaksiJenis('Pengeluaran'));
   const tabungan = totalNominal(daftarSetoran);
-  return { saldo: masuk - keluar - tabungan, tabungan: tabungan };
+  return { masuk, keluar, saldo: masuk - keluar - tabungan, tabungan };
+}
+
+// Periksa apakah perubahan saldo masih aman (tidak menjadi minus)
+function cekSaldoAman(saldoSekarang, saldoSetelah) {
+  const aman = !(saldoSetelah < saldoSekarang && saldoSetelah < 0);
+  return {
+    aman,
+    tersedia: Math.max(0, saldoSekarang),
+    kekurangan: aman ? 0 : Math.abs(saldoSetelah),
+  };
 }
 
 // Setiap anggaran + berapa yang sudah terpakai bulan ini
@@ -155,7 +246,7 @@ function hitungAnggaran() {
 
     return {
       ...a,
-      nama: a.kategoriId === null ? 'Total pengeluaran bulanan' : cariKategori(a.kategoriId).nama,
+      nama: a.kategoriId === null ? 'Total pengeluaran bulanan' : (cariKategori(a.kategoriId)?.nama || 'Kategori'),
       terpakai: totalNominal(pengeluaran),
     };
   });

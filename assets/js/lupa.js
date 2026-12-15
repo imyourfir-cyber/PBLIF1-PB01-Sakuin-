@@ -1,27 +1,53 @@
-/* lupa.js : halaman lupa password. Server mengirim link reset langsung ke email akun. */
-$('#form-lupa').onsubmit = async ev => {
+/* lupa.js : halaman Forgot Password. Memvalidasi email & meminta link reset secara aman. */
+
+function tampilError(pesan) {
+  const el = $('#error');
+  el.textContent = pesan || '';
+  el.classList.toggle('d-none', !pesan);
+}
+
+const formLupa = $('#form-lupa');
+const blokSukses = $('#sukses');
+
+formLupa.onsubmit = async ev => {
   ev.preventDefault();
   const f = ev.target;
-  const tombol = f.querySelector('button');
-  $('#error').textContent = '';
+  const tombol = $('#btn-lupa');
+  const email = f.email.value.trim();
 
-  tombol.disabled = true;
-  tombol.textContent = 'Mengirim...';
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    tampilError('Masukkan alamat email yang valid.');
+    f.email.focus();
+    return;
+  }
+
+  tampilError('');
+  setTombolLoading(tombol, true, 'Mengirim tautan...');
 
   try {
-    // server memeriksa username DAN email cocok, lalu mengirim email berisi link reset
     const hasil = (await api('auth.php', {
       method: 'POST',
       query: { aksi: 'lupa' },
-      body: { username: f.username.value.trim(), email: f.email.value.trim() },
+      body: { email },
     })).data;
 
-    f.hidden = true;
-    $('#sukses').hidden = false;
-    $('#email-tujuan').textContent = hasil.email;
+    formLupa.hidden = true;
+    blokSukses.hidden = false;
+    $('#pesan-sukses').textContent = hasil?.pesan
+      || 'Jika alamat email tersebut terdaftar di Sakuin, kami telah mengirimkan tautan untuk mereset password Anda.';
+    toast('Permintaan reset password diproses.');
   } catch (e) {
-    $('#error').textContent = e.message;
-    tombol.disabled = false;
-    tombol.textContent = 'Kirim Link Reset';
+    tampilError(e.message);
+    toast(e.message, true);
+  } finally {
+    setTombolLoading(tombol, false);
   }
+};
+
+$('#btn-kirim-ulang').onclick = () => {
+  blokSukses.hidden = true;
+  formLupa.hidden = false;
+  formLupa.reset();
+  tampilError('');
+  formLupa.email.focus();
 };
