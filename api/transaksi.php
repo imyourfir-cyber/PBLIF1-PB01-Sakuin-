@@ -1,5 +1,6 @@
 <?php
-/* transaksi.php : POST = tambah, PUT = ubah, DELETE = hapus (?id=) */
+/* transaksi.php : POST = tambah, PUT = ubah, DELETE = hapus (?id=)
+   Menjaga saldo pengguna tidak pernah menjadi minus pada setiap mutasi. */
 require __DIR__ . '/../config/helper.php';
 
 $u = wajibLogin();
@@ -11,37 +12,76 @@ function bacaTransaksi(array $in, int $uid): array {
     $nominal = nominal($in['nominal'] ?? null, 'Nominal');
     $ket = teks($in['keterangan'] ?? '', 'Keterangan', 200, false);
 
-    if (!milik('kategori', $kategoriId, $uid)) {
+    $k = satu(q("SELECT jenis FROM kategori WHERE id = ? AND user_id = ?", 'ii', [$kategoriId, $uid]));
+    if (!$k) {
         gagal('Kategori tidak ditemukan.', 404);
     }
-    return [$tgl, $kategoriId, $nominal, $ket];
+    return [$tgl, $kategoriId, $nominal, $ket, $k['jenis']];
 }
 
 switch (metode()) {
 
     case 'POST':
-        [$tgl, $kid, $nom, $ket] = bacaTransaksi(masukan(), $uid);
-        q("INSERT INTO transaksi (user_id, kategori_id, tanggal, nominal, keterangan) VALUES (?, ?, ?, ?, ?)",
-          'iisis', [$uid, $kid, $tgl, $nom, $ket]);
-        keluar(['id' => idBaru()], 201);
+        $in = masukan();
+        $id = denganKunciSaldo($uid, function () use ($in, $uid) {
+            [$tgl, $kid, $nom, $ket, $jenis] = bacaTransaksi($in, $uid);
+            $saldoSekarang = saldoUser($uid);
+            $efek = ($jenis === 'Pemasukan') ? $nom : -$nom;
+            pastikanSaldoTidakMinus($saldoSekarang, $saldoSekarang + $efek, 'pengeluaran ini');
+
+            q("INSERT INTO transaksi (user_id, kategori_id, tanggal, nominal, keterangan) VALUES (?, ?, ?, ?, ?)",
+              'iisis', [$uid, $kid, $tgl, $nom, $ket]);
+            return idBaru();
+        });
+        keluar(['id' => $id], 201);
 
     case 'PUT':
         $in = masukan();
         $id = idDari($in['id'] ?? null);
-        if (!milik('transaksi', $id, $uid)) {
-            gagal('Transaksi tidak ditemukan.', 404);
-        }
-        [$tgl, $kid, $nom, $ket] = bacaTransaksi($in, $uid);
-        q("UPDATE transaksi SET kategori_id = ?, tanggal = ?, nominal = ?, keterangan = ? WHERE id = ? AND user_id = ?",
-          'isisii', [$kid, $tgl, $nom, $ket, $id, $uid]);
+        denganKunciSaldo($uid, function () use ($in, $id, $uid) {
+            $lama = satu(q(
+                "SELECT t.nominal, k.jenis
+                 FROM transaksi t
+                 JOIN kategori k ON k.id = t.kategori_id
+                 WHERE t.id = ? AND t.user_id = ?",
+                'ii', [$id, $uid]
+            ));
+            if (!$lama) {
+                gagal('Transaksi tidak ditemukan.', 404);
+            }
+
+            [$tgl, $kid, $nom, $ket, $jenisBaru] = bacaTransaksi($in, $uid);
+            $saldoSekarang = saldoUser($uid);
+            $efekLama = ($lama['jenis'] === 'Pemasukan') ? (int) $lama['nominal'] : -(int) $lama['nominal'];
+            $efekBaru = ($jenisBaru === 'Pemasukan') ? $nom : -$nom;
+
+            pastikanSaldoTidakMinus($saldoSekarang, $saldoSekarang - $efekLama + $efekBaru, 'perubahan transaksi ini');
+
+            q("UPDATE transaksi SET kategori_id = ?, tanggal = ?, nominal = ?, keterangan = ? WHERE id = ? AND user_id = ?",
+              'isisii', [$kid, $tgl, $nom, $ket, $id, $uid]);
+        });
         keluar(['id' => $id]);
 
     case 'DELETE':
         $id = idDari($_GET['id'] ?? null);
-        if (!milik('transaksi', $id, $uid)) {
-            gagal('Transaksi tidak ditemukan.', 404);
-        }
-        q("DELETE FROM transaksi WHERE id = ? AND user_id = ?", 'ii', [$id, $uid]);
+        denganKunciSaldo($uid, function () use ($id, $uid) {
+            $lama = satu(q(
+                "SELECT t.nominal, k.jenis
+                 FROM transaksi t
+                 JOIN kategori k ON k.id = t.kategori_id
+                 WHERE t.id = ? AND t.user_id = ?",
+                'ii', [$id, $uid]
+            ));
+            if (!$lama) {
+                gagal('Transaksi tidak ditemukan.', 404);
+            }
+
+            $saldoSekarang = saldoUser($uid);
+            $efekLama = ($lama['jenis'] === 'Pemasukan') ? (int) $lama['nominal'] : -(int) $lama['nominal'];
+            pastikanSaldoTidakMinus($saldoSekarang, $saldoSekarang - $efekLama, 'menghapus transaksi pemasukan ini');
+
+            q("DELETE FROM transaksi WHERE id = ? AND user_id = ?", 'ii', [$id, $uid]);
+        });
         keluar(null);
 
     default:
