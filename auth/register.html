@@ -6,56 +6,106 @@
   <title>Daftar – Sakuin</title>
   <link rel="icon" href="../assets/img/logo.png">
   <link rel="stylesheet" href="../assets/lib/bootstrap.min.css">
+  <link rel="stylesheet" href="../assets/lib/bootstrap-icons.min.css">
   <link rel="stylesheet" href="../assets/css/style.css">
 </head>
 
 <body>
-  <div class="auth-wrap p-3">
-    <div class="card shadow border-0 w-100" style="max-width: 880px">
+  <main class="min-vh-100 d-flex align-items-center justify-content-center p-3 p-md-4 fade-in-up">
+    <div class="card border-0 w-100 overflow-hidden" style="max-width: 940px">
       <div class="row g-0">
 
-        <!-- Kiri: logo dan slogan -->
-        <div class="col-md-6 bg-success-subtle d-flex flex-column align-items-center justify-content-center text-center p-5 rounded-start">
-          <img src="../assets/img/logo.png" width="110" alt="Logo Sakuin">
-          <h1 class="text-success mt-2">Sakuin</h1>
-          <p class="text-body-secondary mb-0">Catat uang sakumu, capai targetmu.</p>
+        <!-- Kiri: showcase brand Sakuin -->
+        <div class="col-md-5 auth-brand-panel d-none d-md-flex flex-column justify-content-between p-4 p-lg-5">
+          <a href="../index.html" class="d-inline-flex align-items-center gap-2 text-white text-decoration-none small opacity-75">
+            <i class="bi bi-arrow-left"></i> Kembali ke beranda
+          </a>
+
+          <div class="my-4">
+            <div class="d-inline-flex p-2 rounded-4 bg-white bg-opacity-75 shadow-sm mb-3">
+              <img src="../assets/img/logo.png" width="56" height="56" alt="Logo Sakuin">
+            </div>
+            <h1 class="h2 fw-bold text-white mb-2">Mulai Bersama Sakuin</h1>
+            <p class="text-white text-opacity-75 mb-4">Buat akun dalam hitungan detik dan langsung dapatkan kategori keuangan siap pakai.</p>
+
+            <div class="d-flex flex-column gap-2 small text-white text-opacity-75">
+              <div class="d-flex align-items-center gap-2"><i class="bi bi-check-circle-fill text-gold"></i> 5 kategori bawaan langsung tersedia</div>
+              <div class="d-flex align-items-center gap-2"><i class="bi bi-check-circle-fill text-gold"></i> Atur batas pengeluaran tiap kategori</div>
+              <div class="d-flex align-items-center gap-2"><i class="bi bi-check-circle-fill text-gold"></i> Pantau target tabungan impian</div>
+            </div>
+          </div>
+
+          <small class="text-white text-opacity-50">© 2026 Sakuin</small>
         </div>
 
-        <!-- Kanan: form -->
-        <div class="col-md-6 p-4 p-md-5">
-          <h2 class="mb-4">Buat akun baru</h2>
+        <!-- Kanan: form register -->
+        <div class="col-md-7 p-4 p-sm-5">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <a href="../index.html" class="d-md-none d-inline-flex align-items-center gap-2 text-decoration-none text-success fw-bold">
+              <img src="../assets/img/logo.png" width="32" height="32" alt=""> Sakuin
+            </a>
+            <span class="d-none d-md-inline small text-body-secondary">Pendaftaran Akun</span>
+            <button class="btn btn-glass-icon" type="button" data-tema-toggle aria-label="Ganti tema"></button>
+          </div>
+
+          <h2 class="fw-bold mb-1">Buat Akun Baru</h2>
+          <p class="text-body-secondary mb-4">Lengkapi data diri Anda untuk mulai mencatat keuangan.</p>
 
           <form id="form-daftar">
-            <label class="form-label">Nama lengkap</label>
-            <input class="form-control mb-3" name="nama" required maxlength="100" placeholder="Masukkan nama lengkap">
+            <div class="row g-3">
+              <div class="col-12">
+                <label class="form-label fw-medium" for="reg-nama">Nama Lengkap</label>
+                <input class="form-control" id="reg-nama" name="nama" required maxlength="100" placeholder="Masukkan nama lengkap">
+              </div>
 
-            <label class="form-label">Username</label>
-            <input class="form-control mb-3" name="username" required placeholder="Masukkan username">
+              <div class="col-sm-6">
+                <label class="form-label fw-medium" for="reg-username">Username</label>
+                <input class="form-control" id="reg-username" name="username" required maxlength="50" placeholder="Contoh: andi_23">
+              </div>
 
-            <label class="form-label">Email</label>
-            <input class="form-control mb-3" name="email" type="email" required placeholder="nama@email.com">
+              <div class="col-sm-6">
+                <label class="form-label fw-medium" for="reg-email">Email</label>
+                <input class="form-control" id="reg-email" name="email" type="email" required maxlength="100" placeholder="nama@email.com">
+              </div>
 
-            <label class="form-label">Password</label>
-            <input class="form-control mb-3" name="password" type="password" required placeholder="Minimal 6 karakter">
+              <div class="col-sm-6">
+                <label class="form-label fw-medium" for="reg-password">Password</label>
+                <div class="input-group">
+                  <input class="form-control border-end-0" id="reg-password" name="password" type="password" required minlength="6" placeholder="Min. 6 karakter">
+                  <button class="btn btn-outline-secondary border-start-0 rounded-end-3" type="button" data-toggle-password aria-label="Tampilkan password">
+                    <i class="bi bi-eye"></i>
+                  </button>
+                </div>
+              </div>
 
-            <label class="form-label">Konfirmasi password</label>
-            <input class="form-control" name="konfirmasi" type="password" required placeholder="Ulangi password">
+              <div class="col-sm-6">
+                <label class="form-label fw-medium" for="reg-konfirmasi">Konfirmasi Password</label>
+                <div class="input-group">
+                  <input class="form-control border-end-0" id="reg-konfirmasi" name="konfirmasi" type="password" required minlength="6" placeholder="Ulangi password">
+                  <button class="btn btn-outline-secondary border-start-0 rounded-end-3" type="button" data-toggle-password aria-label="Tampilkan konfirmasi password">
+                    <i class="bi bi-eye"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
 
-            <!-- Pesan error diisi oleh register.js -->
-            <div class="text-danger small mt-2" id="error"></div>
+            <div class="alert alert-danger py-2 px-3 small d-none mt-3 mb-0" id="error" role="alert"></div>
 
-            <button class="btn btn-success w-100 mt-3">Daftar</button>
+            <button class="btn btn-success w-100 rounded-pill py-2 fw-semibold mt-4" id="btn-register" type="submit">
+              Daftar Sekarang
+            </button>
           </form>
 
-          <p class="text-center text-body-secondary mt-4 mb-0">
-            Sudah punya akun? <a href="login.html" class="text-success fw-bold">Masuk</a>
+          <p class="text-center text-body-secondary mt-4 mb-0 small">
+            Sudah punya akun? <a href="login.html" class="text-success fw-bold text-decoration-none">Masuk di sini</a>
           </p>
         </div>
 
       </div>
     </div>
-  </div>
+  </main>
 
+  <script src="../assets/lib/bootstrap.bundle.min.js"></script>
   <script src="../assets/js/data.js"></script>
   <script src="../assets/js/app.js"></script>
   <script src="../assets/js/register.js"></script>
