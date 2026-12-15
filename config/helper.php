@@ -15,6 +15,11 @@ function keluar($data = null, int $kode = 200) {
 }
 
 function gagal(string $pesan, int $kode = 400, array $tambahan = []) {
+    global $koneksi;
+    if (!empty($GLOBALS['_sakuinInTx']) && $koneksi) {
+        @mysqli_rollback($koneksi);
+        $GLOBALS['_sakuinInTx'] = false;
+    }
     http_response_code($kode);
     echo json_encode(['sukses' => false, 'pesan' => $pesan] + $tambahan, JSON_UNESCAPED_UNICODE);
     exit;
@@ -192,5 +197,72 @@ function validasiPasswordBaru(string $baru, string $konfirmasi): void {
     }
     if ($baru !== $konfirmasi) {
         gagal('Konfirmasi password tidak sama.');
+    }
+}
+
+
+/* ---------- 6. Perhitungan dan Penjagaan Saldo ---------- */
+
+function formatRupiahServer(int $angka): string {
+    return 'Rp ' . number_format($angka, 0, ',', '.');
+}
+
+function saldoUser(int $uid): int {
+    $masuk = (int) (satu(q(
+        "SELECT COALESCE(SUM(t.nominal), 0) AS total
+         FROM transaksi t
+         JOIN kategori k ON k.id = t.kategori_id
+         WHERE t.user_id = ? AND k.jenis = 'Pemasukan'",
+        'i', [$uid]
+    ))['total'] ?? 0);
+
+    $keluar = (int) (satu(q(
+        "SELECT COALESCE(SUM(t.nominal), 0) AS total
+         FROM transaksi t
+         JOIN kategori k ON k.id = t.kategori_id
+         WHERE t.user_id = ? AND k.jenis = 'Pengeluaran'",
+        'i', [$uid]
+    ))['total'] ?? 0);
+
+    $tabungan = (int) (satu(q(
+        "SELECT COALESCE(SUM(nominal), 0) AS total
+         FROM setoran
+         WHERE user_id = ?",
+        'i', [$uid]
+    ))['total'] ?? 0);
+
+    return $masuk - $keluar - $tabungan;
+}
+
+function denganKunciSaldo(int $uid, callable $fn) {
+    global $koneksi;
+    mysqli_begin_transaction($koneksi);
+    $GLOBALS['_sakuinInTx'] = true;
+    try {
+        q("SELECT id FROM users WHERE id = ? FOR UPDATE", 'i', [$uid]);
+        $hasil = $fn();
+        mysqli_commit($koneksi);
+        $GLOBALS['_sakuinInTx'] = false;
+        return $hasil;
+    } catch (Throwable $e) {
+        if ($GLOBALS['_sakuinInTx']) {
+            @mysqli_rollback($koneksi);
+            $GLOBALS['_sakuinInTx'] = false;
+        }
+        throw $e;
+    }
+}
+
+function pastikanSaldoTidakMinus(int $saldoSekarang, int $saldoSetelah, string $aksiLabel = 'transaksi ini'): void {
+    if ($saldoSetelah < $saldoSekarang && $saldoSetelah < 0) {
+        $kekurangan = abs($saldoSetelah);
+        $tersedia   = max(0, $saldoSekarang);
+        gagal(
+            "Saldo tidak mencukupi untuk $aksiLabel. Saldo tersedia saat ini "
+            . formatRupiahServer($tersedia)
+            . " (kurang " . formatRupiahServer($kekurangan) . ").",
+            422,
+            ['saldoTersedia' => $tersedia, 'kekurangan' => $kekurangan]
+        );
     }
 }
