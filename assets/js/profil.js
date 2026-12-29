@@ -37,14 +37,14 @@ function tampilkan() {
 
   const { saldo } = hitungSaldo();
   $('#stat-transaksi').textContent = daftarTransaksi.length;
-  $('#stat-target').textContent = daftarTarget.length;
+  if ($('#stat-kategori')) $('#stat-kategori').textContent = daftarKategori.length;
   $('#stat-saldo').textContent = rupiah(saldo);
 
   const baris = [
     ['Nama Lengkap', user.nama, 'bi-person', false],
     ['Username', '@' + user.username, 'bi-at', user.username],
     ['Email', user.email, 'bi-envelope', user.email],
-    ['NIM', user.nim || '-', 'bi-mortarboard', user.nim || ''],
+    ['NIM', user.nim || 'Belum diisi (wajib)', 'bi-mortarboard', user.nim || ''],
   ];
 
   $('#info-akun').innerHTML = baris.map(([label, isi, ikon, nilaiSalin]) => `
@@ -66,6 +66,10 @@ function tampilkan() {
 siap.then(() => {
   $('#foto-profil').src = urlFoto(user);
   tampilkan();
+  if (!user.nim) {
+    ubahProfil();
+    toast('Lengkapi NIM kamu terlebih dahulu ya. NIM wajib diisi.', true);
+  }
 });
 
 
@@ -82,6 +86,13 @@ function ubahProfil() {
 formProfil.onsubmit = async ev => {
   ev.preventDefault();
   const tombol = $('#btn-simpan-profil');
+  const nim = formProfil.nim.value.trim();
+
+  if (!nim) return toast('NIM wajib diisi.', true);
+  if (!/^[A-Za-z0-9]{5,20}$/.test(nim)) {
+    return toast('NIM harus 5-20 karakter berupa angka atau huruf tanpa spasi.', true);
+  }
+
   setTombolLoading(tombol, true, 'Menyimpan...');
 
   const berhasil = await coba(async () => {
@@ -90,7 +101,7 @@ formProfil.onsubmit = async ev => {
       body: {
         nama: formProfil.nama.value.trim(),
         email: formProfil.email.value.trim(),
-        nim: formProfil.nim.value.trim(),
+        nim,
       },
     })).data;
   });
@@ -100,6 +111,7 @@ formProfil.onsubmit = async ev => {
   if (berhasil) {
     $('#nama-user').textContent = user.nama;
     $('#menu-nama').textContent = user.nama;
+    document.getElementById('banner-nim')?.remove();
     tampilkan();
     tutupModal('modal-profil');
     toast('Profil berhasil disimpan.');
