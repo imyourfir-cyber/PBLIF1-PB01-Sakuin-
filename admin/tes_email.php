@@ -7,7 +7,7 @@ if (PHP_SAPI !== 'cli') {
     exit('Hanya bisa dijalankan dari terminal.');
 }
 
-require __DIR__ . '/../config/surat.php';
+require __DIR__ . '/../pengaturan-sistem/surat.php';
 
 $tujuan = $argv[1] ?? '';
 if ($tujuan === '') {
