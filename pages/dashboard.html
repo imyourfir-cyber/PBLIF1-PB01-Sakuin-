@@ -7,7 +7,7 @@
   <link rel="icon" href="../assets/img/logo.png">
   <link rel="stylesheet" href="../assets/lib/bootstrap.min.css">
   <link rel="stylesheet" href="../assets/lib/bootstrap-icons.min.css">
-  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="../assets/css/style.css?v=3">
 </head>
 
 <body data-halaman="dashboard">
@@ -33,15 +33,13 @@
           <a class="nav-link active" href="dashboard.html"><i class="bi bi-grid-1x2"></i><span>Dashboard</span></a>
           <a class="nav-link" href="transaksi.html"><i class="bi bi-arrow-left-right"></i><span>Transaksi</span></a>
           <a class="nav-link" href="kategori.html"><i class="bi bi-tags"></i><span>Kategori</span></a>
-          <a class="nav-link" href="anggaran.html"><i class="bi bi-pie-chart"></i><span>Anggaran</span></a>
-          <a class="nav-link" href="tabungan.html"><i class="bi bi-piggy-bank"></i><span>Tabungan</span></a>
           <a class="nav-link" href="laporan.html"><i class="bi bi-file-earmark-bar-graph"></i><span>Laporan</span></a>
         </nav>
 
         <div class="pt-3 mt-3 border-top border-secondary border-opacity-10 d-flex flex-column gap-1 sidebar-nav">
           <a class="nav-link" href="profil.html"><i class="bi bi-person-circle"></i><span>Profil</span></a>
           <a class="nav-link" href="pengaturan.html"><i class="bi bi-gear"></i><span>Pengaturan</span></a>
-          <a class="nav-link text-danger" href="../auth/login.html?logout=1"><i class="bi bi-box-arrow-right"></i><span>Logout</span></a>
+          <a class="nav-link text-danger" href="../akun/login.html?logout=1"><i class="bi bi-box-arrow-right"></i><span>Logout</span></a>
         </div>
       </div>
     </aside>
@@ -74,8 +72,6 @@
               <li><hr class="dropdown-divider"></li>
               <li><a class="dropdown-item d-flex align-items-center gap-2" href="profil.html"><i class="bi bi-person"></i> Profil</a></li>
               <li><a class="dropdown-item d-flex align-items-center gap-2" href="pengaturan.html"><i class="bi bi-gear"></i> Pengaturan</a></li>
-              <li><hr class="dropdown-divider"></li>
-              <li><a class="dropdown-item d-flex align-items-center gap-2 text-danger" href="../auth/login.html?logout=1"><i class="bi bi-box-arrow-right"></i> Logout</a></li>
             </ul>
           </div>
         </div>
@@ -106,12 +102,9 @@
           </div>
         </div>
 
-        <!-- Peringatan anggaran -->
-        <div id="peringatan"></div>
-
-        <!-- 4 Kartu KPI Interaktif -->
+        <!-- 3 Kartu KPI Interaktif -->
         <div class="row g-3 g-lg-4 mb-4">
-          <div class="col-sm-6 col-xl-3">
+          <div class="col-md-4">
             <a href="laporan.html" class="card card-saldo card-interactive text-decoration-none text-body h-100 d-block">
               <div class="card-body p-4 d-flex flex-column justify-content-between h-100">
                 <div class="d-flex justify-content-between align-items-start mb-3">
@@ -120,13 +113,13 @@
                 </div>
                 <div>
                   <h3 class="fw-bold mb-1 tabular-nums" id="saldo">Rp 0</h3>
-                  <small class="text-body-secondary" id="info-tabungan"></small>
+                  <small class="text-body-secondary" id="info-saldo">Saldo saat ini</small>
                 </div>
               </div>
             </a>
           </div>
 
-          <div class="col-sm-6 col-xl-3">
+          <div class="col-md-4">
             <a href="laporan.html?jenis=Pemasukan" class="card card-interactive text-decoration-none text-body h-100 d-block">
               <div class="card-body p-4 d-flex flex-column justify-content-between h-100">
                 <div class="d-flex justify-content-between align-items-start mb-3">
@@ -141,7 +134,7 @@
             </a>
           </div>
 
-          <div class="col-sm-6 col-xl-3">
+          <div class="col-md-4">
             <a href="laporan.html?jenis=Pengeluaran" class="card card-interactive text-decoration-none text-body h-100 d-block">
               <div class="card-body p-4 d-flex flex-column justify-content-between h-100">
                 <div class="d-flex justify-content-between align-items-start mb-3">
@@ -155,25 +148,10 @@
               </div>
             </a>
           </div>
-
-          <div class="col-sm-6 col-xl-3">
-            <a href="tabungan.html" class="card card-interactive text-decoration-none text-body h-100 d-block">
-              <div class="card-body p-4 d-flex flex-column justify-content-between h-100">
-                <div class="d-flex justify-content-between align-items-start mb-3">
-                  <span class="small fw-medium text-body-secondary">Uang di Tabungan <i class="bi bi-arrow-up-right ms-1 small opacity-50"></i></span>
-                  <span class="icon-tile icon-tile-emerald"><i class="bi bi-piggy-bank"></i></span>
-                </div>
-                <div>
-                  <h3 class="fw-bold text-success mb-1 tabular-nums" id="total-tabungan-kpi">Rp 0</h3>
-                  <small class="text-body-secondary" id="info-selisih-bulan"></small>
-                </div>
-              </div>
-            </a>
-          </div>
         </div>
 
         <!-- Grafik & Transaksi Terbaru -->
-        <div class="row g-3 g-lg-4 mb-4">
+        <div class="row g-3 g-lg-4">
           <div class="col-lg-8">
             <div class="card h-100">
               <div class="card-body p-4">
@@ -200,37 +178,10 @@
             <div class="card h-100">
               <div class="card-body p-4 d-flex flex-column">
                 <div class="d-flex justify-content-between align-items-center mb-3">
-                  <h5 class="fw-bold mb-0">Catatan Terbaru</h5>
+                  <h5 class="fw-bold mb-0">Transaksi Terbaru</h5>
                   <a href="transaksi.html" class="small fw-semibold text-success text-decoration-none">Lihat semua</a>
                 </div>
                 <div id="terbaru" class="flex-grow-1"></div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Ringkasan Anggaran & Target Tabungan -->
-        <div class="row g-3 g-lg-4">
-          <div class="col-lg-6">
-            <div class="card h-100">
-              <div class="card-body p-4">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                  <h5 class="fw-bold mb-0">Batas Pengeluaran</h5>
-                  <a href="anggaran.html" class="small fw-semibold text-success text-decoration-none">Kelola</a>
-                </div>
-                <div id="ringkasan-anggaran" class="d-flex flex-column gap-3"></div>
-              </div>
-            </div>
-          </div>
-
-          <div class="col-lg-6">
-            <div class="card h-100">
-              <div class="card-body p-4">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                  <h5 class="fw-bold mb-0">Target Tabungan</h5>
-                  <a href="tabungan.html" class="small fw-semibold text-success text-decoration-none">Kelola</a>
-                </div>
-                <div id="ringkasan-tabungan" class="d-flex flex-column gap-3"></div>
               </div>
             </div>
           </div>
@@ -242,8 +193,8 @@
 
   <script src="../assets/lib/chart.min.js"></script>
   <script src="../assets/lib/bootstrap.bundle.min.js"></script>
-  <script src="../assets/js/data.js"></script>
-  <script src="../assets/js/app.js"></script>
-  <script src="../assets/js/dashboard.js"></script>
+  <script src="../assets/js/data.js?v=3"></script>
+  <script src="../assets/js/umum.js?v=3"></script>
+  <script src="../assets/js/dashboard.js?v=3"></script>
 </body>
 </html>
