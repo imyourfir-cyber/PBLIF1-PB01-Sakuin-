@@ -23,7 +23,7 @@ const token = new URLSearchParams(location.search).get('token') || '';
   }
 
   try {
-    await api('auth.php', { query: { aksi: 'cek_token', token } });
+    await api('akun.php', { query: { aksi: 'cek_token', token } });
     $('#cek-token').hidden = true;
     $('#form-reset').hidden = false;
   } catch (e) {
@@ -49,7 +49,7 @@ $('#form-reset').onsubmit = async ev => {
   setTombolLoading(tombol, true, 'Menyimpan...');
 
   try {
-    await api('auth.php', {
+    await api('akun.php', {
       method: 'POST',
       query: { aksi: 'reset_token' },
       body: { token, baru: f.baru.value, konfirmasi: f.konfirmasi.value },
