@@ -53,9 +53,6 @@ switch (metode()) {
             }
 
             q("UPDATE kategori SET nama = ?, jenis = ? WHERE id = ? AND user_id = ?", 'ssii', [$nama, $jenis, $id, $uid]);
-            if ($jenis !== 'Pengeluaran') {
-                q("DELETE FROM anggaran WHERE kategori_id = ? AND user_id = ?", 'ii', [$id, $uid]);
-            }
         });
         keluar(['id' => $id]);
 

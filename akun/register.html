@@ -7,7 +7,7 @@
   <link rel="icon" href="../assets/img/logo.png">
   <link rel="stylesheet" href="../assets/lib/bootstrap.min.css">
   <link rel="stylesheet" href="../assets/lib/bootstrap-icons.min.css">
-  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="../assets/css/style.css?v=3">
 </head>
 
 <body>
@@ -30,8 +30,8 @@
 
             <div class="d-flex flex-column gap-2 small text-white text-opacity-75">
               <div class="d-flex align-items-center gap-2"><i class="bi bi-check-circle-fill text-gold"></i> 5 kategori bawaan langsung tersedia</div>
-              <div class="d-flex align-items-center gap-2"><i class="bi bi-check-circle-fill text-gold"></i> Atur batas pengeluaran tiap kategori</div>
-              <div class="d-flex align-items-center gap-2"><i class="bi bi-check-circle-fill text-gold"></i> Pantau target tabungan impian</div>
+              <div class="d-flex align-items-center gap-2"><i class="bi bi-check-circle-fill text-gold"></i> Catat pemasukan &amp; pengeluaran harian dengan mudah</div>
+              <div class="d-flex align-items-center gap-2"><i class="bi bi-check-circle-fill text-gold"></i> Grafik laporan interaktif &amp; ekspor PDF/Excel</div>
             </div>
           </div>
 
@@ -49,27 +49,32 @@
           </div>
 
           <h2 class="fw-bold mb-1">Buat Akun Baru</h2>
-          <p class="text-body-secondary mb-4">Lengkapi data diri Anda untuk mulai mencatat keuangan.</p>
+          <p class="text-body-secondary mb-4">Lengkapi data diri Anda untuk mulai mencatat keuangan. Semua kolom bertanda * wajib diisi.</p>
 
           <form id="form-daftar">
             <div class="row g-3">
-              <div class="col-12">
-                <label class="form-label fw-medium" for="reg-nama">Nama Lengkap</label>
+              <div class="col-sm-6">
+                <label class="form-label fw-medium" for="reg-nama">Nama Lengkap *</label>
                 <input class="form-control" id="reg-nama" name="nama" required maxlength="100" placeholder="Masukkan nama lengkap">
               </div>
 
               <div class="col-sm-6">
-                <label class="form-label fw-medium" for="reg-username">Username</label>
+                <label class="form-label fw-medium" for="reg-nim">NIM *</label>
+                <input class="form-control" id="reg-nim" name="nim" required minlength="5" maxlength="20" pattern="[A-Za-z0-9]{5,20}" autocomplete="off" placeholder="Contoh: 3312601033" title="5-20 karakter angka atau huruf tanpa spasi">
+              </div>
+
+              <div class="col-sm-6">
+                <label class="form-label fw-medium" for="reg-username">Username *</label>
                 <input class="form-control" id="reg-username" name="username" required maxlength="50" placeholder="Contoh: andi_23">
               </div>
 
               <div class="col-sm-6">
-                <label class="form-label fw-medium" for="reg-email">Email</label>
+                <label class="form-label fw-medium" for="reg-email">Email *</label>
                 <input class="form-control" id="reg-email" name="email" type="email" required maxlength="100" placeholder="nama@email.com">
               </div>
 
               <div class="col-sm-6">
-                <label class="form-label fw-medium" for="reg-password">Password</label>
+                <label class="form-label fw-medium" for="reg-password">Password *</label>
                 <div class="input-group">
                   <input class="form-control border-end-0" id="reg-password" name="password" type="password" required minlength="6" placeholder="Min. 6 karakter">
                   <button class="btn btn-outline-secondary border-start-0 rounded-end-3" type="button" data-toggle-password aria-label="Tampilkan password">
@@ -79,7 +84,7 @@
               </div>
 
               <div class="col-sm-6">
-                <label class="form-label fw-medium" for="reg-konfirmasi">Konfirmasi Password</label>
+                <label class="form-label fw-medium" for="reg-konfirmasi">Konfirmasi Password *</label>
                 <div class="input-group">
                   <input class="form-control border-end-0" id="reg-konfirmasi" name="konfirmasi" type="password" required minlength="6" placeholder="Ulangi password">
                   <button class="btn btn-outline-secondary border-start-0 rounded-end-3" type="button" data-toggle-password aria-label="Tampilkan konfirmasi password">
@@ -106,8 +111,8 @@
   </main>
 
   <script src="../assets/lib/bootstrap.bundle.min.js"></script>
-  <script src="../assets/js/data.js"></script>
-  <script src="../assets/js/app.js"></script>
-  <script src="../assets/js/register.js"></script>
+  <script src="../assets/js/data.js?v=3"></script>
+  <script src="../assets/js/app.js?v=3"></script>
+  <script src="../assets/js/register.js?v=3"></script>
 </body>
 </html>

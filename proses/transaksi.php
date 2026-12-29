@@ -5,18 +5,20 @@ require __DIR__ . '/../config/helper.php';
 
 $u = wajibLogin();
 $uid = (int) $u['id'];
+pastikanKolomJam();
 
 function bacaTransaksi(array $in, int $uid): array {
     $tgl = tanggal($in['tanggal'] ?? null);
+    $jam = jam($in['jam'] ?? null);
     $kategoriId = idDari($in['kategoriId'] ?? null, 'Kategori');
-    $nominal = nominal($in['nominal'] ?? null, 'Nominal');
-    $ket = teks($in['keterangan'] ?? '', 'Keterangan', 200, false);
+    $nominal = nominal($in['nominal'] ?? null, 'Jumlah uang');
+    $ket = teks($in['keterangan'] ?? '', 'Catatan', 200);
 
     $k = satu(q("SELECT jenis FROM kategori WHERE id = ? AND user_id = ?", 'ii', [$kategoriId, $uid]));
     if (!$k) {
         gagal('Kategori tidak ditemukan.', 404);
     }
-    return [$tgl, $kategoriId, $nominal, $ket, $k['jenis']];
+    return [$tgl, $jam, $kategoriId, $nominal, $ket, $k['jenis']];
 }
 
 switch (metode()) {
@@ -24,13 +26,13 @@ switch (metode()) {
     case 'POST':
         $in = masukan();
         $id = denganKunciSaldo($uid, function () use ($in, $uid) {
-            [$tgl, $kid, $nom, $ket, $jenis] = bacaTransaksi($in, $uid);
+            [$tgl, $jam, $kid, $nom, $ket, $jenis] = bacaTransaksi($in, $uid);
             $saldoSekarang = saldoUser($uid);
             $efek = ($jenis === 'Pemasukan') ? $nom : -$nom;
-            pastikanSaldoTidakMinus($saldoSekarang, $saldoSekarang + $efek, 'pengeluaran ini');
+            pastikanSaldoTidakMinus($saldoSekarang, $saldoSekarang + $efek, 'mencatat pengeluaran ini');
 
-            q("INSERT INTO transaksi (user_id, kategori_id, tanggal, nominal, keterangan) VALUES (?, ?, ?, ?, ?)",
-              'iisis', [$uid, $kid, $tgl, $nom, $ket]);
+            q("INSERT INTO transaksi (user_id, kategori_id, tanggal, jam, nominal, keterangan) VALUES (?, ?, ?, ?, ?, ?)",
+              'iissis', [$uid, $kid, $tgl, $jam, $nom, $ket]);
             return idBaru();
         });
         keluar(['id' => $id], 201);
@@ -50,15 +52,15 @@ switch (metode()) {
                 gagal('Transaksi tidak ditemukan.', 404);
             }
 
-            [$tgl, $kid, $nom, $ket, $jenisBaru] = bacaTransaksi($in, $uid);
+            [$tgl, $jam, $kid, $nom, $ket, $jenisBaru] = bacaTransaksi($in, $uid);
             $saldoSekarang = saldoUser($uid);
             $efekLama = ($lama['jenis'] === 'Pemasukan') ? (int) $lama['nominal'] : -(int) $lama['nominal'];
             $efekBaru = ($jenisBaru === 'Pemasukan') ? $nom : -$nom;
 
-            pastikanSaldoTidakMinus($saldoSekarang, $saldoSekarang - $efekLama + $efekBaru, 'perubahan transaksi ini');
+            pastikanSaldoTidakMinus($saldoSekarang, $saldoSekarang - $efekLama + $efekBaru, 'mengubah transaksi ini');
 
-            q("UPDATE transaksi SET kategori_id = ?, tanggal = ?, nominal = ?, keterangan = ? WHERE id = ? AND user_id = ?",
-              'isisii', [$kid, $tgl, $nom, $ket, $id, $uid]);
+            q("UPDATE transaksi SET kategori_id = ?, tanggal = ?, jam = ?, nominal = ?, keterangan = ? WHERE id = ? AND user_id = ?",
+              'issisii', [$kid, $tgl, $jam, $nom, $ket, $id, $uid]);
         });
         keluar(['id' => $id]);
 
@@ -78,7 +80,7 @@ switch (metode()) {
 
             $saldoSekarang = saldoUser($uid);
             $efekLama = ($lama['jenis'] === 'Pemasukan') ? (int) $lama['nominal'] : -(int) $lama['nominal'];
-            pastikanSaldoTidakMinus($saldoSekarang, $saldoSekarang - $efekLama, 'menghapus transaksi pemasukan ini');
+            pastikanSaldoTidakMinus($saldoSekarang, $saldoSekarang - $efekLama, 'menghapus pemasukan ini (uangnya sudah terpakai)');
 
             q("DELETE FROM transaksi WHERE id = ? AND user_id = ?", 'ii', [$id, $uid]);
         });

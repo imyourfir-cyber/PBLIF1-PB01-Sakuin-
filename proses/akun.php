@@ -74,6 +74,7 @@ switch ($aksi) {
     /* ---------- Daftar akun baru ---------- */
     case 'register':
         $nama     = teks($in['nama'] ?? '', 'Nama lengkap', 100);
+        $nim      = nimValid($in['nim'] ?? '');
         $username = teks($in['username'] ?? '', 'Username', 50);
         $email    = strtolower(teks($in['email'] ?? '', 'Email', 100));
         $password = (string) ($in['password'] ?? '');
@@ -92,12 +93,15 @@ switch ($aksi) {
         if (satu(q("SELECT id FROM users WHERE email = ?", 's', [$email]))) {
             gagal('Email sudah terdaftar.', 409);
         }
+        if (satu(q("SELECT id FROM users WHERE nim = ?", 's', [$nim]))) {
+            gagal('NIM sudah terdaftar pada akun lain.', 409);
+        }
 
         global $koneksi;
         mysqli_begin_transaction($koneksi);
         try {
-            q("INSERT INTO users (nama, username, email, password) VALUES (?, ?, ?, ?)",
-              'ssss', [$nama, $username, $email, password_hash($password, PASSWORD_BCRYPT)]);
+            q("INSERT INTO users (nama, username, email, nim, password) VALUES (?, ?, ?, ?, ?)",
+              'sssss', [$nama, $username, $email, $nim, password_hash($password, PASSWORD_BCRYPT)]);
             $uid = idBaru();
 
             // kategori bawaan untuk akun baru

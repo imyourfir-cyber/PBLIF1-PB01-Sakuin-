@@ -76,7 +76,7 @@ function idBaru(): int {
 
 // Apakah baris dengan id ini milik user yang sedang login?
 function milik(string $tabel, int $id, int $uid): bool {
-    $boleh = ['kategori', 'transaksi', 'anggaran', 'target_tabungan', 'setoran'];
+    $boleh = ['kategori', 'transaksi'];
     if (!in_array($tabel, $boleh, true)) {
         throw new LogicException('Tabel tidak dikenal: ' . $tabel);
     }
@@ -153,6 +153,37 @@ function tanggal($nilai, string $label = 'Tanggal'): string {
     return $t;
 }
 
+// Jam format HH:MM (atau HH:MM:SS) -> disimpan sebagai "HH:MM:00"
+function jam($nilai, string $label = 'Jam transaksi'): string {
+    $t = is_string($nilai) ? trim($nilai) : '';
+    if (!preg_match('/^([01]\d|2[0-3]):([0-5]\d)(:[0-5]\d)?$/', $t, $m)) {
+        gagal("$label wajib diisi dengan format JJ:MM (contoh 13:45).");
+    }
+    return "{$m[1]}:{$m[2]}:00";
+}
+
+// NIM wajib diisi: 5-20 karakter huruf/angka tanpa spasi
+function nimValid($nilai): string {
+    $nim = strtoupper(teks($nilai, 'NIM', 20));
+    if (!preg_match('/^[A-Z0-9]{5,20}$/', $nim)) {
+        gagal('NIM harus 5-20 karakter berupa angka atau huruf tanpa spasi.');
+    }
+    return $nim;
+}
+
+// Pastikan kolom `jam` tersedia pada tabel `transaksi` (migrasi otomatis aman untuk database lama)
+function pastikanKolomJam(): void {
+    if (!empty($_SESSION['skema_jam_ok'])) {
+        return;
+    }
+    global $koneksi;
+    $cek = mysqli_query($koneksi, "SHOW COLUMNS FROM transaksi LIKE 'jam'");
+    if ($cek && mysqli_num_rows($cek) === 0) {
+        mysqli_query($koneksi, "ALTER TABLE transaksi ADD COLUMN jam TIME NULL AFTER tanggal");
+    }
+    $_SESSION['skema_jam_ok'] = true;
+}
+
 
 /* ---------- 5. Pengguna yang sedang login ---------- */
 
@@ -224,14 +255,7 @@ function saldoUser(int $uid): int {
         'i', [$uid]
     ))['total'] ?? 0);
 
-    $tabungan = (int) (satu(q(
-        "SELECT COALESCE(SUM(nominal), 0) AS total
-         FROM setoran
-         WHERE user_id = ?",
-        'i', [$uid]
-    ))['total'] ?? 0);
-
-    return $masuk - $keluar - $tabungan;
+    return $masuk - $keluar;
 }
 
 function denganKunciSaldo(int $uid, callable $fn) {
@@ -258,7 +282,7 @@ function pastikanSaldoTidakMinus(int $saldoSekarang, int $saldoSetelah, string $
         $kekurangan = abs($saldoSetelah);
         $tersedia   = max(0, $saldoSekarang);
         gagal(
-            "Saldo tidak mencukupi untuk $aksiLabel. Saldo tersedia saat ini "
+            "Uang siap pakai tidak cukup untuk $aksiLabel. Uang siap pakai saat ini "
             . formatRupiahServer($tersedia)
             . " (kurang " . formatRupiahServer($kekurangan) . ").",
             422,

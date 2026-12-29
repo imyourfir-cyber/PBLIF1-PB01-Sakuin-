@@ -8,9 +8,16 @@ function tampilError(pesan) {
 
 function periksaForm(f) {
   const username = f.username.value.trim();
+  const nim = f.nim.value.trim();
 
   if (!f.nama.value.trim()) {
     return 'Nama lengkap wajib diisi.';
+  }
+  if (!nim) {
+    return 'NIM wajib diisi.';
+  }
+  if (!/^[A-Za-z0-9]{5,20}$/.test(nim)) {
+    return 'NIM harus 5-20 karakter berupa angka atau huruf tanpa spasi.';
   }
   if (!/^[A-Za-z0-9_.]{3,50}$/.test(username)) {
     return 'Username 3-50 karakter: huruf, angka, titik, atau garis bawah.';
@@ -46,6 +53,7 @@ $('#form-daftar').onsubmit = async ev => {
       query: { aksi: 'register' },
       body: {
         nama: f.nama.value.trim(),
+        nim: f.nim.value.trim(),
         username: f.username.value.trim(),
         email: f.email.value.trim(),
         password: f.password.value,

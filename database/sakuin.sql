@@ -11,7 +11,7 @@ USE sakuin;
 
 SET FOREIGN_KEY_CHECKS = 0;
 DROP TABLE IF EXISTS pesan_kontak, percobaan_login, permintaan_reset,
-                     setoran, target_tabungan, anggaran, transaksi, kategori, users;
+                     transaksi, kategori, users;
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- ---------------------------------------------------------------------
@@ -53,8 +53,9 @@ CREATE TABLE transaksi (
   user_id     INT UNSIGNED NOT NULL,
   kategori_id INT UNSIGNED NOT NULL,
   tanggal     DATE         NOT NULL,
+  jam         TIME         NULL,                   -- jam transaksi (NULL = data lama tanpa jam)
   nominal     BIGINT UNSIGNED NOT NULL,
-  keterangan  VARCHAR(200) NOT NULL DEFAULT '',
+  keterangan  VARCHAR(200) NOT NULL DEFAULT '',    -- catatan transaksi (wajib diisi)
   PRIMARY KEY (id),
   KEY idx_transaksi_user_tanggal (user_id, tanggal),
   CONSTRAINT fk_transaksi_user     FOREIGN KEY (user_id)     REFERENCES users(id)    ON DELETE CASCADE,
@@ -62,44 +63,7 @@ CREATE TABLE transaksi (
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------
--- 4. anggaran : kategori_id NULL = batas total pengeluaran sebulan
---    Anggaran ikut terhapus kalau kategorinya dihapus (CASCADE)
--- ---------------------------------------------------------------------
-CREATE TABLE anggaran (
-  id          INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  user_id     INT UNSIGNED NOT NULL,
-  kategori_id INT UNSIGNED NULL,
-  batas       BIGINT UNSIGNED NOT NULL,
-  PRIMARY KEY (id),
-  CONSTRAINT fk_anggaran_user     FOREIGN KEY (user_id)     REFERENCES users(id)    ON DELETE CASCADE,
-  CONSTRAINT fk_anggaran_kategori FOREIGN KEY (kategori_id) REFERENCES kategori(id) ON DELETE CASCADE
-) ENGINE=InnoDB;
-
--- ---------------------------------------------------------------------
--- 5. target_tabungan dan 6. setoran (setoran ikut terhapus bersama targetnya)
--- ---------------------------------------------------------------------
-CREATE TABLE target_tabungan (
-  id      INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  user_id INT UNSIGNED NOT NULL,
-  nama    VARCHAR(100) NOT NULL,
-  target  BIGINT UNSIGNED NOT NULL,
-  PRIMARY KEY (id),
-  CONSTRAINT fk_target_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-) ENGINE=InnoDB;
-
-CREATE TABLE setoran (
-  id        INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  user_id   INT UNSIGNED NOT NULL,
-  target_id INT UNSIGNED NOT NULL,
-  tanggal   DATE NOT NULL,
-  nominal   BIGINT UNSIGNED NOT NULL,
-  PRIMARY KEY (id),
-  CONSTRAINT fk_setoran_user   FOREIGN KEY (user_id)   REFERENCES users(id)            ON DELETE CASCADE,
-  CONSTRAINT fk_setoran_target FOREIGN KEY (target_id) REFERENCES target_tabungan(id)  ON DELETE CASCADE
-) ENGINE=InnoDB;
-
--- ---------------------------------------------------------------------
--- 7. permintaan_reset : catatan "lupa password" + token link reset (disimpan sebagai hash)
+-- 4. permintaan_reset : catatan "lupa password" + token link reset (disimpan sebagai hash)
 -- ---------------------------------------------------------------------
 CREATE TABLE permintaan_reset (
   id      INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -114,7 +78,7 @@ CREATE TABLE permintaan_reset (
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------
--- 8. percobaan_login : pembatas percobaan login yang gagal
+-- 5. percobaan_login : pembatas percobaan login yang gagal
 -- ---------------------------------------------------------------------
 CREATE TABLE percobaan_login (
   id       INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -126,7 +90,7 @@ CREATE TABLE percobaan_login (
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------
--- 9. pesan_kontak : pesan dari form Kontak di halaman utama
+-- 6. pesan_kontak : pesan dari form Kontak di halaman utama
 -- ---------------------------------------------------------------------
 CREATE TABLE pesan_kontak (
   id    INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -154,27 +118,13 @@ INSERT INTO kategori (id, user_id, nama, jenis) VALUES
 
 SET @awal := DATE_FORMAT(CURDATE(), '%Y-%m-01');
 
-INSERT INTO transaksi (user_id, kategori_id, tanggal, nominal, keterangan) VALUES
-  (1, 1, DATE_ADD(@awal, INTERVAL 0  DAY), 1500000, 'Kiriman bulanan'),
-  (1, 2, DATE_ADD(@awal, INTERVAL 2  DAY), 2000000, 'Beasiswa semester ganjil'),
-  (1, 3, DATE_ADD(@awal, INTERVAL 1  DAY),   45000, 'Makan siang kantin'),
-  (1, 4, DATE_ADD(@awal, INTERVAL 3  DAY),   30000, 'Ojek online ke kampus'),
-  (1, 3, DATE_ADD(@awal, INTERVAL 5  DAY),  120000, 'Makan bareng teman'),
-  (1, 5, DATE_ADD(@awal, INTERVAL 6  DAY),   75000, 'Nonton bioskop'),
-  (1, 3, DATE_ADD(@awal, INTERVAL 8  DAY),   85000, 'Belanja bahan makanan'),
-  (1, 4, DATE_ADD(@awal, INTERVAL 9  DAY),   50000, 'Isi bensin'),
-  (1, 3, DATE_ADD(@awal, INTERVAL 11 DAY),   90000, 'Makan malam');
-
-INSERT INTO anggaran (user_id, kategori_id, batas) VALUES
-  (1, NULL, 2000000),
-  (1, 3,     300000),
-  (1, 5,     150000);
-
-INSERT INTO target_tabungan (id, user_id, nama, target) VALUES
-  (1, 1, 'Laptop baru',  8000000),
-  (2, 1, 'Dana darurat', 2000000);
-
-INSERT INTO setoran (user_id, target_id, tanggal, nominal) VALUES
-  (1, 1, DATE_ADD(@awal, INTERVAL 4  DAY), 500000),
-  (1, 1, DATE_ADD(@awal, INTERVAL 7  DAY), 300000),
-  (1, 2, DATE_ADD(@awal, INTERVAL 10 DAY), 200000);
+INSERT INTO transaksi (user_id, kategori_id, tanggal, jam, nominal, keterangan) VALUES
+  (1, 1, DATE_ADD(@awal, INTERVAL 0  DAY), '08:15:00', 1500000, 'Kiriman bulanan'),
+  (1, 2, DATE_ADD(@awal, INTERVAL 2  DAY), '10:30:00', 2000000, 'Beasiswa semester ganjil'),
+  (1, 3, DATE_ADD(@awal, INTERVAL 1  DAY), '12:10:00',   45000, 'Makan siang kantin'),
+  (1, 4, DATE_ADD(@awal, INTERVAL 3  DAY), '07:20:00',   30000, 'Ojek online ke kampus'),
+  (1, 3, DATE_ADD(@awal, INTERVAL 5  DAY), '19:00:00',  120000, 'Makan bareng teman'),
+  (1, 5, DATE_ADD(@awal, INTERVAL 6  DAY), '20:45:00',   75000, 'Nonton bioskop'),
+  (1, 3, DATE_ADD(@awal, INTERVAL 8  DAY), '16:30:00',   85000, 'Belanja bahan makanan'),
+  (1, 4, DATE_ADD(@awal, INTERVAL 9  DAY), '09:05:00',   50000, 'Isi bensin'),
+  (1, 3, DATE_ADD(@awal, INTERVAL 11 DAY), '18:40:00',   90000, 'Makan malam');

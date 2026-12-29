@@ -106,8 +106,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const itemMenu = [
       ['dashboard', 'dashboard.html', 'bi-grid-1x2', 'Dashboard'],
       ['transaksi', 'transaksi.html', 'bi-arrow-left-right', 'Transaksi'],
-      ['anggaran', 'anggaran.html', 'bi-pie-chart', 'Anggaran'],
-      ['tabungan', 'tabungan.html', 'bi-piggy-bank', 'Tabungan'],
+      ['kategori', 'kategori.html', 'bi-tags', 'Kategori'],
       ['laporan', 'laporan.html', 'bi-file-earmark-bar-graph', 'Laporan'],
     ];
     const navBawah = document.createElement('nav');
@@ -248,6 +247,23 @@ const siap = (async () => {
   // isi bagian atas menu pengguna (nama dan @username)
   if ($('#menu-nama')) $('#menu-nama').textContent = user.nama;
   if ($('#menu-username')) $('#menu-username').textContent = '@' + user.username;
+
+  // Pengingat bagi akun lama yang belum mengisi NIM (karena NIM sekarang wajib)
+  if (!user.nim && document.body.dataset.halaman !== 'profil') {
+    const main = document.querySelector('main');
+    if (main && !document.getElementById('banner-nim')) {
+      const banner = document.createElement('div');
+      banner.id = 'banner-nim';
+      banner.className = 'alert alert-warning border-0 glass-card d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3';
+      banner.innerHTML = `
+        <div class="d-flex align-items-center gap-2">
+          <i class="bi bi-mortarboard-fill fs-5"></i>
+          <span>Lengkapi <b>NIM</b> pada halaman Profil.</span>
+        </div>
+        <a href="profil.html" class="btn btn-sm btn-warning rounded-pill px-3 fw-semibold">Isi NIM</a>`;
+      main.prepend(banner);
+    }
+  }
 })();
 
 
