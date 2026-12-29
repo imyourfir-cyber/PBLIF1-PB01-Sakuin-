@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Masuk – Sakuin</title>
+  <link rel="icon" href="../assets/img/logo.png">
+  <link rel="stylesheet" href="../assets/lib/bootstrap.min.css">
+  <link rel="stylesheet" href="../assets/lib/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="../assets/css/style.css?v=3">
+</head>
+
+<body>
+  <main class="min-vh-100 d-flex align-items-center justify-content-center p-3 p-md-4 fade-in-up">
+    <div class="card border-0 w-100 overflow-hidden" style="max-width: 920px">
+      <div class="row g-0">
+
+        <!-- Kiri: showcase brand Sakuin -->
+        <div class="col-md-5 auth-brand-panel d-none d-md-flex flex-column justify-content-between p-4 p-lg-5">
+          <a href="../index.html" class="d-inline-flex align-items-center gap-2 text-white text-decoration-none small opacity-75">
+            <i class="bi bi-arrow-left"></i> Kembali ke beranda
+          </a>
+
+          <div class="my-4">
+            <div class="d-inline-flex p-2 rounded-4 bg-white bg-opacity-75 shadow-sm mb-3">
+              <img src="../assets/img/logo.png" width="56" height="56" alt="Logo Sakuin">
+            </div>
+            <h1 class="h2 fw-bold text-white mb-2">Sakuin</h1>
+            <p class="text-white text-opacity-75 mb-4">Catat uang sakumu dengan rapi, kelola kategori transaksi, dan pantau laporan keuanganmu.</p>
+
+            <div class="d-flex flex-column gap-2 small text-white text-opacity-75">
+              <div class="d-flex align-items-center gap-2"><i class="bi bi-check-circle-fill text-gold"></i> Ringkasan pemasukan &amp; pengeluaran real-time</div>
+              <div class="d-flex align-items-center gap-2"><i class="bi bi-check-circle-fill text-gold"></i> Unduh laporan keuangan ke PDF &amp; Excel</div>
+            </div>
+          </div>
+
+          <small class="text-white text-opacity-50">© 2026 Sakuin</small>
+        </div>
+
+        <!-- Kanan: form login -->
+        <div class="col-md-7 p-4 p-sm-5">
+          <div class="d-flex justify-content-between align-items-center mb-4">
+            <a href="../index.html" class="d-md-none d-inline-flex align-items-center gap-2 text-decoration-none text-success fw-bold">
+              <img src="../assets/img/logo.png" width="32" height="32" alt=""> Sakuin
+            </a>
+            <span class="d-none d-md-inline small text-body-secondary">Selamat datang kembali</span>
+            <button class="btn btn-glass-icon" type="button" data-tema-toggle aria-label="Ganti tema"></button>
+          </div>
+
+          <h2 class="fw-bold mb-1">Masuk ke Akun</h2>
+          <p class="text-body-secondary mb-4">Silakan masukkan username dan password Anda.</p>
+
+          <form id="form-login" autocomplete="off">
+            <div class="mb-3">
+              <label class="form-label fw-medium" for="login-username">Username</label>
+              <div class="input-group">
+                <span class="input-group-text border-end-0 text-body-secondary rounded-start-3"><i class="bi bi-person"></i></span>
+                <input class="form-control border-start-0" id="login-username" name="username" required placeholder="Masukkan username" autocomplete="username">
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <label class="form-label fw-medium mb-0" for="login-password">Password</label>
+                <a href="lupa-password.html" class="small fw-semibold text-success text-decoration-none">Lupa Password?</a>
+              </div>
+              <div class="input-group">
+                <span class="input-group-text border-end-0 text-body-secondary rounded-start-3"><i class="bi bi-lock"></i></span>
+                <input class="form-control border-start-0 border-end-0" id="login-password" name="password" type="password" required placeholder="Masukkan password" autocomplete="current-password">
+                <button class="btn btn-outline-secondary border-start-0 rounded-end-3" type="button" data-toggle-password aria-label="Tampilkan password">
+                  <i class="bi bi-eye"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="alert alert-danger py-2 px-3 small d-none mb-3" id="error" role="alert"></div>
+
+            <button class="btn btn-success w-100 rounded-pill py-2 fw-semibold" id="btn-login" type="submit">
+              Masuk
+            </button>
+          </form>
+
+          <p class="text-center text-body-secondary mt-4 mb-0 small">
+            Belum punya akun? <a href="register.html" class="text-success fw-bold text-decoration-none">Daftar sekarang</a>
+          </p>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <script src="../assets/lib/bootstrap.bundle.min.js"></script>
+  <script src="../assets/js/data.js?v=3"></script>
+  <script src="../assets/js/umum.js?v=3"></script>
+  <script src="../assets/js/login.js?v=3"></script>
+</body>
+</html>
