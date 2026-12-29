@@ -84,19 +84,21 @@ function perbaruiInfoSaldoTransaksi() {
   const box = $('#info-saldo-transaksi');
   const info = hitungProyeksiTransaksi();
   const inputNom = formTransaksi.nominal;
+  const adalahMasuk = formTransaksi.jenis.value === 'Pemasukan';
 
   if (!info.aman) {
     inputNom.classList.add('is-invalid');
     box.className = 'mt-2 p-2 px-3 rounded-3 small bg-danger bg-opacity-10 text-danger d-flex justify-content-between align-items-center flex-wrap gap-1';
     box.innerHTML = `
       <span><i class="bi bi-exclamation-triangle-fill me-1"></i>Uang siap pakai tidak cukup (kurang <b>${rupiah(info.kekurangan)}</b>)</span>
-      <span class="tabular-nums">Siap pakai: <b>${rupiah(info.tersedia)}</b></span>`;
+      <span class="tabular-nums">Tersedia: <b>${rupiah(info.tersedia)}</b></span>`;
   } else {
     inputNom.classList.remove('is-invalid');
+    const labelSetelah = adalahMasuk ? 'Setelah ditambah' : 'Sisa nanti';
     box.className = 'mt-2 p-2 px-3 rounded-3 small bg-success bg-opacity-10 text-success d-flex justify-content-between align-items-center flex-wrap gap-1';
     box.innerHTML = `
-      <span>Uang siap pakai: <b class="tabular-nums">${rupiah(info.tersedia)}</b></span>
-      <span class="tabular-nums">${info.nominalBaru > 0 ? `Sisa nanti: <b>${rupiah(info.saldoSetelah)}</b>` : ''}</span>`;
+      <span>Siap pakai: <b class="tabular-nums">${rupiah(info.tersedia)}</b></span>
+      <span class="tabular-nums">${info.nominalBaru > 0 ? `${labelSetelah}: <b>${rupiah(info.saldoSetelah)}</b>` : ''}</span>`;
   }
 }
 
@@ -114,6 +116,11 @@ document.querySelectorAll('[data-tambah-nominal]').forEach(btn => {
 });
 
 formTransaksi.nominal.addEventListener('input', perbaruiInfoSaldoTransaksi);
+formTransaksi.keterangan.addEventListener('input', () => {
+  if (formTransaksi.keterangan.value.trim()) {
+    formTransaksi.keterangan.classList.remove('is-invalid');
+  }
+});
 
 
 /* ---------- 2. Filter & tampilkan tabel ---------- */
@@ -133,7 +140,7 @@ function cocokFilter(t) {
 function ambilTransaksiTerfilter() {
   return daftarTransaksi
     .filter(cocokFilter)
-    .sort((a, b) => b.tanggal.localeCompare(a.tanggal) || b.id - a.id);
+    .sort(urutTerbaru);
 }
 
 function tampilkan() {
@@ -148,11 +155,12 @@ function tampilkan() {
   $('#isi-tabel').innerHTML = hasil.map((t, i) => {
     const kategori = cariKategori(t.kategoriId);
     const masuk = kategori?.jenis === 'Pemasukan';
+    const waktu = t.jam ? `${formatTanggal(t.tanggal)} · ${formatJam(t.jam)}` : formatTanggal(t.tanggal);
 
     return `
       <tr>
         <td class="text-body-secondary">${i + 1}</td>
-        <td class="text-nowrap">${formatTanggal(t.tanggal)}</td>
+        <td class="text-nowrap tabular-nums">${waktu}</td>
         <td>
           <span class="badge rounded-pill ${masuk ? 'bg-success bg-opacity-10 text-success' : 'bg-danger bg-opacity-10 text-danger'} px-3 py-2">
             ${masuk ? 'Pemasukan' : 'Pengeluaran'}
@@ -239,8 +247,7 @@ function susunPaketEksporTransaksi() {
 
   const masuk = totalNominal(transaksiJenis('Pemasukan', hasil));
   const keluar = totalNominal(transaksiJenis('Pengeluaran', hasil));
-  const sisa = masuk - keluar;
-  const { saldo } = hitungSaldo();
+  const sisaFilter = masuk - keluar;
 
   return {
     judul: 'Daftar Catatan Keuangan',
@@ -250,27 +257,27 @@ function susunPaketEksporTransaksi() {
     ringkasan: [
       { label: 'Total Pemasukan', nilai: masuk, format: 'rupiah', warna: 'hijau' },
       { label: 'Total Pengeluaran', nilai: keluar, format: 'rupiah', warna: 'merah' },
-      { label: 'Sisa Uang', nilai: sisa, format: 'rupiah_selisih', warna: sisa >= 0 ? 'hijau' : 'merah' },
-      { label: 'Uang Siap Pakai', nilai: saldo, format: 'rupiah', warna: 'emas' },
+      { label: 'Sisa Uang', nilai: sisaFilter, format: 'rupiah_selisih', warna: sisaFilter >= 0 ? 'hijau' : 'merah' },
     ],
     tabel: [
       {
-        namaSheet: 'Catatan Keuangan',
-        judul: `Daftar Catatan (${infoPeriode})`,
+        namaSheet: 'Daftar Transaksi',
+        judul: `Daftar Transaksi (${infoPeriode})`,
         kolom: [
-          { judul: 'No', lebar: 6, rata: 'tengah' },
-          { judul: 'Tanggal', lebar: 15, rata: 'tengah' },
-          { judul: 'Jenis', lebar: 14, rata: 'tengah' },
-          { judul: 'Kategori', lebar: 20, rata: 'kiri' },
-          { judul: 'Catatan', lebar: 28, rata: 'kiri' },
+          { judul: 'No', lebar: 5, rata: 'tengah' },
+          { judul: 'Tanggal', lebar: 13, rata: 'tengah' },
+          { judul: 'Jam', lebar: 8, rata: 'tengah' },
+          { judul: 'Jenis', lebar: 13, rata: 'tengah' },
+          { judul: 'Kategori', lebar: 17, rata: 'kiri' },
+          { judul: 'Catatan', lebar: 26, rata: 'kiri' },
           { judul: 'Jumlah', lebar: 18, rata: 'kanan', format: 'rupiah_mutasi' },
         ],
         baris: hasil.map((t, i) => {
           const kat = cariKategori(t.kategoriId);
           const isMasuk = kat?.jenis === 'Pemasukan';
-          return [i + 1, formatTanggal(t.tanggal), isMasuk ? 'Pemasukan' : 'Pengeluaran', kat?.nama || '-', t.keterangan || '-', isMasuk ? t.nominal : -t.nominal];
+          return [i + 1, formatTanggal(t.tanggal), formatJam(t.jam), isMasuk ? 'Pemasukan' : 'Pengeluaran', kat?.nama || '-', t.keterangan || '-', isMasuk ? t.nominal : -t.nominal];
         }),
-        total: ['SISA UANG', '', '', `${hasil.length} catatan`, '', sisa],
+        total: ['SISA UANG', '', '', '', `${hasil.length} transaksi`, '', sisaFilter],
       },
     ],
   };
@@ -306,7 +313,9 @@ function tambahTransaksi(jenisAwal = 'Pemasukan') {
   formTransaksi.reset();
   formTransaksi.idTransaksi.value = '';
   formTransaksi.tanggal.value = hariIni;
-  $('#judul-modal').textContent = 'Catat Keuangan Baru';
+  formTransaksi.jam.value = jamSekarang();
+  formTransaksi.keterangan.classList.remove('is-invalid');
+  $('#judul-modal').textContent = 'Catat Transaksi Baru';
   setJenisModal(jenisAwal);
   bukaModal('modal-transaksi');
 }
@@ -319,9 +328,11 @@ function editTransaksi(id) {
   formTransaksi.reset();
   formTransaksi.idTransaksi.value = t.id;
   formTransaksi.tanggal.value = t.tanggal;
+  formTransaksi.jam.value = t.jam || jamSekarang();
+  formTransaksi.keterangan.classList.remove('is-invalid');
   isiInputNominal(formTransaksi.nominal, t.nominal);
   formTransaksi.keterangan.value = t.keterangan;
-  $('#judul-modal').textContent = 'Ubah Catatan';
+  $('#judul-modal').textContent = 'Ubah Transaksi';
   setJenisModal(kategori?.jenis || 'Pemasukan', t.kategoriId);
   bukaModal('modal-transaksi');
 }
@@ -334,7 +345,7 @@ async function hapusTransaksi(id) {
     const cek = cekSaldoAman(saldo, saldo - t.nominal);
     if (!cek.aman) {
       return toast(
-        `Catatan pemasukan ini belum bisa dihapus karena uangnya sudah terpakai (kurang ${rupiah(cek.kekurangan)}). Hapus pengeluaran atau ambil tabungan dulu ya.`,
+        `Catatan pemasukan ini belum bisa dihapus karena uangnya sudah terpakai (kurang ${rupiah(cek.kekurangan)}). Hapus atau kurangi pengeluaran terlebih dahulu ya.`,
         true
       );
     }
@@ -360,14 +371,22 @@ formTransaksi.onsubmit = async ev => {
 
   const data = {
     tanggal: f.tanggal.value,
+    jam: f.jam.value,
     kategoriId: Number(f.kategori.value),
     nominal: angkaNominal(f.nominal.value),
     keterangan: f.keterangan.value.trim(),
   };
 
+  if (!data.tanggal) return toast('Tanggal transaksi wajib diisi.', true);
+  if (!/^\d{2}:\d{2}/.test(data.jam)) return toast('Jam transaksi wajib diisi.', true);
   if (!data.kategoriId) return toast('Pilih atau buat kategori dulu ya.', true);
   if (!Number.isInteger(data.nominal) || data.nominal < 1) {
     return toast('Masukkan jumlah uang yang benar (minimal Rp 1).', true);
+  }
+  if (!data.keterangan) {
+    f.keterangan.classList.add('is-invalid');
+    f.keterangan.focus();
+    return toast('Catatan transaksi wajib diisi.', true);
   }
 
   const info = hitungProyeksiTransaksi();
