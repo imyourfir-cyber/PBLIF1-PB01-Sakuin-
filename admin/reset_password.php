@@ -12,7 +12,7 @@ if (PHP_SAPI !== 'cli') {
     exit('Hanya bisa dijalankan dari terminal.');
 }
 
-require __DIR__ . '/../config/koneksi.php';
+require __DIR__ . '/../pengaturan-sistem/koneksi.php';
 
 $arg = $argv[1] ?? '';
 
