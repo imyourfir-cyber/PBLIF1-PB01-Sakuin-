@@ -52,7 +52,7 @@ $('#form-password').onsubmit = async ev => {
 
   setTombolLoading(tombol, true, 'Menyimpan...');
 
-  const berhasil = await coba(() => api('auth.php', {
+  const berhasil = await coba(() => api('akun.php', {
     method: 'POST',
     query: { aksi: 'ganti_password' },
     body: { lama: f.lama.value, baru: f.baru.value, konfirmasi: f.konfirmasi.value },
