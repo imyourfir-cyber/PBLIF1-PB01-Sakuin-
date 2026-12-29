@@ -35,7 +35,7 @@ document.addEventListener('pointermove', ev => {
 
 
 /* ---------- 2. Form kontak ---------- */
-// Pesan disimpan di database (tabel pesan_kontak) lewat api/kontak.php.
+// Pesan disimpan di database (tabel pesan_kontak) lewat proses/kontak.php.
 
 const formKontak = document.querySelector('#form-kontak');
 
@@ -56,7 +56,7 @@ if (formKontak) {
     tombol.innerHTML = '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Mengirim...';
 
     try {
-      const balasan = await fetch('api/kontak.php', {
+      const balasan = await fetch('proses/kontak.php', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
