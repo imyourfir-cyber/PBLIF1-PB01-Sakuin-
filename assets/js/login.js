@@ -12,12 +12,12 @@ const logout = new URLSearchParams(location.search).get('logout');
 async function periksaSesi() {
   try {
     if (logout) {
-      await api('auth.php', { method: 'POST', query: { aksi: 'logout' }, body: {} });
+      await api('akun.php', { method: 'POST', query: { aksi: 'logout' }, body: {} });
       history.replaceState(null, '', 'login.html');
       toast('Anda telah keluar dari akun.');
       return;
     }
-    const akun = (await api('auth.php', { query: { aksi: 'me' } })).data;
+    const akun = (await api('akun.php', { query: { aksi: 'me' } })).data;
     if (akun) location.replace(akun.wajibGanti ? 'ganti-password.html' : '../pages/dashboard.html');
   } catch (e) {
     tampilError(e.message);
@@ -34,7 +34,7 @@ $('#form-login').onsubmit = async ev => {
   setTombolLoading(tombol, true, 'Memeriksa...');
 
   try {
-    const akun = (await api('auth.php', {
+    const akun = (await api('akun.php', {
       method: 'POST',
       query: { aksi: 'login' },
       body: { username: f.username.value.trim(), password: f.password.value },
