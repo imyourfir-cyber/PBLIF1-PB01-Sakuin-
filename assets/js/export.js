@@ -211,6 +211,7 @@
   // 17: Baris TOTAL label (Bold, latar hijau muda, border tebal atas-bawah)
   // 18: Baris TOTAL Rupiah (Bold, latar hijau muda, border tebal, numFmt 164)
   // 19: Baris TOTAL Selisih +/- (Bold, latar hijau muda, border tebal, numFmt 165)
+  // 20: Baris keterangan arti angka (10pt abu-gelap, latar krem lembut, wrapText)
   function buatStylesXml() {
     return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
@@ -254,7 +255,7 @@
   <cellStyleXfs count="1">
     <xf numFmtId="0" fontId="0" fillId="0" borderId="0"/>
   </cellStyleXfs>
-  <cellXfs count="20">
+  <cellXfs count="21">
     <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
     <xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>
     <xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>
@@ -275,6 +276,7 @@
     <xf numFmtId="0" fontId="4" fillId="3" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
     <xf numFmtId="164" fontId="5" fillId="3" borderId="2" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
     <xf numFmtId="165" fontId="4" fillId="3" borderId="2" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="2" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>
   </cellXfs>
   <cellStyles count="1">
     <cellStyle name="Normal" xfId="0" builtinId="0"/>
@@ -334,7 +336,19 @@
       if (lebarKol[0] < 10) lebarKol[0] = 10;
       if (lebarKol[1] < 18) lebarKol[1] = 18;
       if (lebarKol[2] && lebarKol[2] < 20) lebarKol[2] = 20;
-      r++; // spasi sebelum tabel utama
+      r++; // spasi setelah ringkasan
+    }
+
+    // Blok penjelasan arti angka (agar pembaca tidak salah membedakan angka periode vs saldo saat ini)
+    if (sertakanRingkasan && Array.isArray(paket.catatan) && paket.catatan.length) {
+      paket.catatan.forEach(ket => {
+        const selKet = Array.from({ length: jmlKol }, (_, i) =>
+          selExcelXml(i, r, i === 0 ? `Keterangan: ${ket}` : '', 20, true)
+        );
+        tambahBaris(selKet, 30);
+        mergeRefs.push(`A${r - 1}:${kolomTerakhir}${r - 1}`);
+      });
+      r++;
     }
 
     // Subjudul tabel
@@ -566,7 +580,7 @@
       }
     });
     if (saatIni) baris.push(saatIni);
-    return baris.slice(0, 4);
+    return baris.slice(0, 6);
   }
 
   function fmtAngkaPdf(n) {
@@ -696,7 +710,21 @@
           teksPdf(teksNilai, kx + 9, y + 37, { font: 'F2', ukuran: jmlKartu >= 4 ? 10.2 : 11.5, warna: item.warna === 'emas' ? WARNA_PDF.teks : aksen })
         );
       });
-      y += tinggiKartu + 16;
+      y += tinggiKartu + 12;
+    }
+
+    // --- KOTAK PENJELASAN ARTI ANGKA ---
+    if (Array.isArray(paket.catatan) && paket.catatan.length) {
+      const barisKet = [];
+      paket.catatan.forEach(ket => {
+        bungkusTeksPdf(`- ${ket}`, LEBAR_ISI - 22, 8).forEach(b => barisKet.push(b));
+      });
+      const tinggiKet = barisKet.length * 10.5 + 11;
+      perintah.push(kotakIsi(MARGIN_X, y, LEBAR_ISI, tinggiKet, WARNA_PDF.emasMuda, WARNA_PDF.garis, 0.5));
+      barisKet.forEach((b, idxB) => {
+        perintah.push(teksPdf(b, MARGIN_X + 11, y + 13 + idxB * 10.5, { font: 'F1', ukuran: 8, warna: WARNA_PDF.teks }));
+      });
+      y += tinggiKet + 14;
     }
 
     // --- TABEL-TABEL LAPORAN ---
