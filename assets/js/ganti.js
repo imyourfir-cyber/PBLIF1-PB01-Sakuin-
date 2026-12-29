@@ -8,7 +8,7 @@ function tampilError(pesan) {
 
 (async () => {
   try {
-    const akun = (await api('auth.php', { query: { aksi: 'me' } })).data;
+    const akun = (await api('akun.php', { query: { aksi: 'me' } })).data;
     if (!akun) location.replace('login.html');
     else if (!akun.wajibGanti) location.replace('../pages/dashboard.html');
   } catch (e) {
@@ -34,7 +34,7 @@ $('#form-ganti').onsubmit = async ev => {
   setTombolLoading(tombol, true, 'Menyimpan...');
 
   try {
-    await api('auth.php', {
+    await api('akun.php', {
       method: 'POST',
       query: { aksi: 'ganti_wajib' },
       body: { baru: f.baru.value, konfirmasi: f.konfirmasi.value },
