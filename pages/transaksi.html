@@ -7,7 +7,7 @@
   <link rel="icon" href="../assets/img/logo.png">
   <link rel="stylesheet" href="../assets/lib/bootstrap.min.css">
   <link rel="stylesheet" href="../assets/lib/bootstrap-icons.min.css">
-  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="../assets/css/style.css?v=3">
 </head>
 
 <body data-halaman="transaksi">
@@ -33,15 +33,13 @@
           <a class="nav-link" href="dashboard.html"><i class="bi bi-grid-1x2"></i><span>Dashboard</span></a>
           <a class="nav-link active" href="transaksi.html"><i class="bi bi-arrow-left-right"></i><span>Transaksi</span></a>
           <a class="nav-link" href="kategori.html"><i class="bi bi-tags"></i><span>Kategori</span></a>
-          <a class="nav-link" href="anggaran.html"><i class="bi bi-pie-chart"></i><span>Anggaran</span></a>
-          <a class="nav-link" href="tabungan.html"><i class="bi bi-piggy-bank"></i><span>Tabungan</span></a>
           <a class="nav-link" href="laporan.html"><i class="bi bi-file-earmark-bar-graph"></i><span>Laporan</span></a>
         </nav>
 
         <div class="pt-3 mt-3 border-top border-secondary border-opacity-10 d-flex flex-column gap-1 sidebar-nav">
           <a class="nav-link" href="profil.html"><i class="bi bi-person-circle"></i><span>Profil</span></a>
           <a class="nav-link" href="pengaturan.html"><i class="bi bi-gear"></i><span>Pengaturan</span></a>
-          <a class="nav-link text-danger" href="../auth/login.html?logout=1"><i class="bi bi-box-arrow-right"></i><span>Logout</span></a>
+          <a class="nav-link text-danger" href="../akun/login.html?logout=1"><i class="bi bi-box-arrow-right"></i><span>Logout</span></a>
         </div>
       </div>
     </aside>
@@ -74,8 +72,6 @@
               <li><hr class="dropdown-divider"></li>
               <li><a class="dropdown-item d-flex align-items-center gap-2" href="profil.html"><i class="bi bi-person"></i> Profil</a></li>
               <li><a class="dropdown-item d-flex align-items-center gap-2" href="pengaturan.html"><i class="bi bi-gear"></i> Pengaturan</a></li>
-              <li><hr class="dropdown-divider"></li>
-              <li><a class="dropdown-item d-flex align-items-center gap-2 text-danger" href="../auth/login.html?logout=1"><i class="bi bi-box-arrow-right"></i> Logout</a></li>
             </ul>
           </div>
         </div>
@@ -162,7 +158,7 @@
                 <thead>
                   <tr class="small text-body-secondary text-uppercase">
                     <th>No</th>
-                    <th>Tanggal</th>
+                    <th>Waktu</th>
                     <th>Jenis</th>
                     <th>Kategori</th>
                     <th class="text-end">Jumlah</th>
@@ -185,7 +181,7 @@
     <div class="modal-dialog modal-dialog-centered">
       <form class="modal-content" id="form-transaksi">
         <div class="modal-header border-0 pb-0 px-4 pt-4">
-          <h5 class="modal-title fw-bold" id="judul-modal">Tambah Transaksi</h5>
+          <h5 class="modal-title fw-bold" id="judul-modal">Catat Transaksi Baru</h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
         </div>
         <div class="modal-body px-4 py-3">
@@ -194,7 +190,7 @@
 
           <div class="row g-3">
             <div class="col-12">
-              <label class="form-label fw-medium d-block mb-2">Jenis Catatan *</label>
+              <label class="form-label fw-medium d-block mb-2">Jenis Transaksi *</label>
               <div class="d-grid gap-2" style="grid-template-columns: 1fr 1fr;" id="pilihan-jenis-tombol">
                 <button type="button" class="btn btn-jenis-pilihan active-masuk rounded-3 py-2 fw-semibold" data-pilih-jenis="Pemasukan">
                   <i class="bi bi-arrow-down-left-circle me-1"></i>Pemasukan
@@ -204,14 +200,18 @@
                 </button>
               </div>
             </div>
-            <div class="col-sm-6">
-              <label class="form-label fw-medium">Tanggal *</label>
-              <input class="form-control" type="date" name="tanggal" required>
+            <div class="col-6">
+              <label class="form-label fw-medium" for="form-tanggal">Tanggal *</label>
+              <input class="form-control" type="date" name="tanggal" id="form-tanggal" required>
             </div>
-            <div class="col-sm-6">
+            <div class="col-6">
+              <label class="form-label fw-medium" for="form-jam">Jam *</label>
+              <input class="form-control" type="time" name="jam" id="form-jam" required>
+            </div>
+            <div class="col-12">
               <div class="d-flex justify-content-between align-items-center mb-1">
-                <label class="form-label fw-medium mb-0">Kategori *</label>
-                <a href="kategori.html" class="small text-success text-decoration-none fw-medium">+ Kelola</a>
+                <label class="form-label fw-medium mb-0" for="form-kategori">Kategori *</label>
+                <a href="kategori.html" class="small text-success text-decoration-none fw-medium">+ Kelola Kategori</a>
               </div>
               <select class="form-select" name="kategori" id="form-kategori" required></select>
             </div>
@@ -231,8 +231,9 @@
               <div class="mt-2 p-2 px-3 rounded-3 small d-flex justify-content-between align-items-center flex-wrap gap-1" id="info-saldo-transaksi"></div>
             </div>
             <div class="col-12">
-              <label class="form-label fw-medium">Catatan Tambahan</label>
-              <textarea class="form-control" name="keterangan" rows="2" maxlength="200" placeholder="Contoh: Makan siang kantin / Kiriman bulanan (boleh dikosongkan)"></textarea>
+              <label class="form-label fw-medium" for="form-keterangan">Catatan *</label>
+              <textarea class="form-control" name="keterangan" id="form-keterangan" rows="2" maxlength="200" required placeholder="Contoh: Makan siang kantin / Kiriman bulanan"></textarea>
+              <div class="invalid-feedback">Catatan wajib diisi.</div>
             </div>
           </div>
         </div>
@@ -245,9 +246,9 @@
   </div>
 
   <script src="../assets/lib/bootstrap.bundle.min.js"></script>
-  <script src="../assets/js/data.js"></script>
-  <script src="../assets/js/app.js"></script>
-  <script src="../assets/js/export.js"></script>
-  <script src="../assets/js/transaksi.js"></script>
+  <script src="../assets/js/data.js?v=3"></script>
+  <script src="../assets/js/umum.js?v=3"></script>
+  <script src="../assets/js/export.js?v=3"></script>
+  <script src="../assets/js/transaksi.js?v=4"></script>
 </body>
 </html>
