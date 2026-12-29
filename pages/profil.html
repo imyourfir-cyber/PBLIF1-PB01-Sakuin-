@@ -7,7 +7,7 @@
   <link rel="icon" href="../assets/img/logo.png">
   <link rel="stylesheet" href="../assets/lib/bootstrap.min.css">
   <link rel="stylesheet" href="../assets/lib/bootstrap-icons.min.css">
-  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="../assets/css/style.css?v=3">
 </head>
 
 <body data-halaman="profil">
@@ -33,15 +33,13 @@
           <a class="nav-link" href="dashboard.html"><i class="bi bi-grid-1x2"></i><span>Dashboard</span></a>
           <a class="nav-link" href="transaksi.html"><i class="bi bi-arrow-left-right"></i><span>Transaksi</span></a>
           <a class="nav-link" href="kategori.html"><i class="bi bi-tags"></i><span>Kategori</span></a>
-          <a class="nav-link" href="anggaran.html"><i class="bi bi-pie-chart"></i><span>Anggaran</span></a>
-          <a class="nav-link" href="tabungan.html"><i class="bi bi-piggy-bank"></i><span>Tabungan</span></a>
           <a class="nav-link" href="laporan.html"><i class="bi bi-file-earmark-bar-graph"></i><span>Laporan</span></a>
         </nav>
 
         <div class="pt-3 mt-3 border-top border-secondary border-opacity-10 d-flex flex-column gap-1 sidebar-nav">
           <a class="nav-link active" href="profil.html"><i class="bi bi-person-circle"></i><span>Profil</span></a>
           <a class="nav-link" href="pengaturan.html"><i class="bi bi-gear"></i><span>Pengaturan</span></a>
-          <a class="nav-link text-danger" href="../auth/login.html?logout=1"><i class="bi bi-box-arrow-right"></i><span>Logout</span></a>
+          <a class="nav-link text-danger" href="../akun/login.html?logout=1"><i class="bi bi-box-arrow-right"></i><span>Logout</span></a>
         </div>
       </div>
     </aside>
@@ -74,8 +72,6 @@
               <li><hr class="dropdown-divider"></li>
               <li><a class="dropdown-item d-flex align-items-center gap-2" href="profil.html"><i class="bi bi-person"></i> Profil</a></li>
               <li><a class="dropdown-item d-flex align-items-center gap-2" href="pengaturan.html"><i class="bi bi-gear"></i> Pengaturan</a></li>
-              <li><hr class="dropdown-divider"></li>
-              <li><a class="dropdown-item d-flex align-items-center gap-2 text-danger" href="../auth/login.html?logout=1"><i class="bi bi-box-arrow-right"></i> Logout</a></li>
             </ul>
           </div>
         </div>
@@ -124,23 +120,23 @@
                 <div class="col-4">
                   <a href="transaksi.html" class="card card-interactive text-decoration-none text-body h-100">
                     <div class="card-body p-3 text-center">
-                      <small class="text-body-secondary d-block mb-1">Catatan</small>
+                      <small class="text-body-secondary d-block mb-1">Transaksi</small>
                       <div class="fw-bold fs-5 tabular-nums text-success" id="stat-transaksi">0</div>
                     </div>
                   </a>
                 </div>
                 <div class="col-4">
-                  <a href="tabungan.html" class="card card-interactive text-decoration-none text-body h-100">
+                  <a href="kategori.html" class="card card-interactive text-decoration-none text-body h-100">
                     <div class="card-body p-3 text-center">
-                      <small class="text-body-secondary d-block mb-1">Target</small>
-                      <div class="fw-bold fs-5 tabular-nums text-gold" id="stat-target">0</div>
+                      <small class="text-body-secondary d-block mb-1">Kategori</small>
+                      <div class="fw-bold fs-5 tabular-nums text-gold" id="stat-kategori">0</div>
                     </div>
                   </a>
                 </div>
                 <div class="col-4">
                   <a href="dashboard.html" class="card card-interactive card-saldo text-decoration-none text-body h-100">
                     <div class="card-body p-3 text-center">
-                      <small class="text-body-secondary d-block mb-1">Siap Pakai</small>
+                      <small class="text-body-secondary d-block mb-1">Uang Siap Pakai</small>
                       <div class="fw-bold fs-6 tabular-nums text-truncate" id="stat-saldo">Rp 0</div>
                     </div>
                   </a>
@@ -200,8 +196,9 @@
           </div>
 
           <div>
-            <label class="form-label fw-medium">NIM (opsional)</label>
-            <input class="form-control" name="nim" maxlength="20" placeholder="Masukkan NIM">
+            <label class="form-label fw-medium" for="profil-nim">NIM *</label>
+            <input class="form-control" id="profil-nim" name="nim" required minlength="5" maxlength="20" pattern="[A-Za-z0-9]{5,20}" autocomplete="off" placeholder="Contoh: 3312601033" title="5-20 karakter angka atau huruf tanpa spasi">
+            <div class="form-text small">Wajib diisi. NIM akan dicantumkan di laporan PDF dan Excel.</div>
           </div>
         </div>
         <div class="modal-footer border-0 px-4 pb-4 pt-2">
@@ -213,8 +210,8 @@
   </div>
 
   <script src="../assets/lib/bootstrap.bundle.min.js"></script>
-  <script src="../assets/js/data.js"></script>
-  <script src="../assets/js/app.js"></script>
-  <script src="../assets/js/profil.js"></script>
+  <script src="../assets/js/data.js?v=3"></script>
+  <script src="../assets/js/umum.js?v=3"></script>
+  <script src="../assets/js/profil.js?v=3"></script>
 </body>
 </html>
