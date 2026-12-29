@@ -61,11 +61,11 @@ function labelPeriode(dari, sampai) {
 }
 
 
-/* ========== 2. KOMUNIKASI DENGAN SERVER (folder api/) ========== */
-// Semua data sekarang disimpan di database MySQL lewat file PHP di folder api/.
+/* ========== 2. KOMUNIKASI DENGAN SERVER (folder proses/) ========== */
+// Semua data sekarang disimpan di database MySQL lewat file PHP di folder proses/.
 
-// Alamat folder api/, dihitung dari lokasi file data.js ini
-const ALAMAT_API = new URL('../../api/', document.currentScript.src).href;
+// Alamat folder proses/, dihitung dari lokasi file data.js ini
+const ALAMAT_API = new URL('../../proses/', document.currentScript.src).href;
 
 // Error dari server: membawa kode status (401, 409, ...) dan isi balasannya
 class ErrorApi extends Error {
@@ -111,9 +111,6 @@ async function api(file, { method = 'GET', query, body } = {}) {
 let user = null;              // akun yang sedang login
 let daftarKategori = [];
 let daftarTransaksi = [];
-let daftarAnggaran = [];      // kategoriId = null artinya batas total pengeluaran sebulan
-let daftarTarget = [];
-let daftarSetoran = [];
 
 // Ambil semua data milik akun yang sedang login. Panggil lagi setelah tambah/ubah/hapus.
 async function muatData() {
@@ -121,12 +118,9 @@ async function muatData() {
   user = d.user;
   daftarKategori = d.kategori;
   daftarTransaksi = d.transaksi;
-  daftarAnggaran = d.anggaran;
-  daftarTarget = d.target;
-  daftarSetoran = d.setoran;
 }
 
-// Alamat gambar foto profil (halaman ada di folder pages/ atau auth/)
+// Alamat gambar foto profil (halaman ada di folder pages/ atau akun/)
 function urlFoto(akun) {
   return akun && akun.foto ? '../uploads/foto/' + akun.foto : '../assets/img/user_1.jpg';
 }
@@ -167,8 +161,7 @@ function isiInputNominal(input, nilai) {
   input.value = input.hasAttribute('data-rupiah') ? formatRibuan(n) : (n > 0 ? String(n) : '');
 }
 
-// Format persentase akurat (tidak membulatkan 99,7% menjadi 100% sebelum benar-benar penuh,
-// dan tidak membulatkan 100,2% menjadi 100% saat batas sudah terlewati)
+// Format persentase akurat (tidak membulatkan 99,7% menjadi 100% sebelum benar-benar penuh)
 function formatPersen(pembilang, penyebut, batasAtas = null) {
   if (!penyebut || penyebut <= 0 || !pembilang || pembilang <= 0) return '0%';
   const mentah = (pembilang / penyebut) * 100;
@@ -185,6 +178,29 @@ function formatTanggal(teks) {
   if (!teks || !teks.includes('-')) return '-';
   const [thn, bln, hari] = teks.split('-');
   return Number(hari) + ' ' + NAMA_BULAN[Number(bln) - 1].slice(0, 3) + ' ' + thn;
+}
+
+// "08:15:00" atau "08:15" -> "08:15" ; kosong (data lama tanpa jam) -> "-"
+function formatJam(jam) {
+  return jam ? String(jam).slice(0, 5) : '-';
+}
+
+// Jam lokal saat ini dalam format "HH:MM" untuk nilai awal form transaksi
+function jamSekarang() {
+  const d = new Date();
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+// Urutan terbaru dulu berdasarkan tanggal, lalu jam, lalu id
+function urutTerbaru(a, b) {
+  return b.tanggal.localeCompare(a.tanggal)
+    || String(b.jam || '').localeCompare(String(a.jam || ''))
+    || (b.id - a.id);
+}
+
+// Urutan terlama dulu (kronologis untuk dokumen PDF & Excel)
+function urutTerlama(a, b) {
+  return -urutTerbaru(a, b);
 }
 
 // Mengubah karakter < > & " ' supaya teks buatan pengguna aman dimasukkan ke HTML
@@ -215,17 +231,12 @@ function transaksiBulanIni() {
   return daftarTransaksi.filter(t => t.tanggal.startsWith(`${tahun}-${bulan}`));
 }
 
-// Total yang sudah ditabung untuk satu target
-function terkumpul(targetId) {
-  return totalNominal(daftarSetoran.filter(s => s.targetId === targetId));
-}
-
-// Saldo = pemasukan - pengeluaran - tabungan
+// Uang Siap Pakai = seluruh pemasukan - seluruh pengeluaran
+// (dihitung sejak awal akun dibuat, bukan per periode filter)
 function hitungSaldo() {
   const masuk = totalNominal(transaksiJenis('Pemasukan'));
   const keluar = totalNominal(transaksiJenis('Pengeluaran'));
-  const tabungan = totalNominal(daftarSetoran);
-  return { masuk, keluar, saldo: masuk - keluar - tabungan, tabungan };
+  return { masuk, keluar, saldo: masuk - keluar };
 }
 
 // Periksa apakah perubahan saldo masih aman (tidak menjadi minus)
@@ -236,18 +247,4 @@ function cekSaldoAman(saldoSekarang, saldoSetelah) {
     tersedia: Math.max(0, saldoSekarang),
     kekurangan: aman ? 0 : Math.abs(saldoSetelah),
   };
-}
-
-// Setiap anggaran + berapa yang sudah terpakai bulan ini
-function hitungAnggaran() {
-  return daftarAnggaran.map(a => {
-    const pengeluaran = transaksiJenis('Pengeluaran', transaksiBulanIni())
-      .filter(t => a.kategoriId === null || t.kategoriId === a.kategoriId);
-
-    return {
-      ...a,
-      nama: a.kategoriId === null ? 'Total pengeluaran bulanan' : (cariKategori(a.kategoriId)?.nama || 'Kategori'),
-      terpakai: totalNominal(pengeluaran),
-    };
-  });
 }
