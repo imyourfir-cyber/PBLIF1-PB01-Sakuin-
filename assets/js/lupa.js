@@ -25,7 +25,7 @@ formLupa.onsubmit = async ev => {
   setTombolLoading(tombol, true, 'Mengirim tautan...');
 
   try {
-    const hasil = (await api('auth.php', {
+    const hasil = (await api('akun.php', {
       method: 'POST',
       query: { aksi: 'lupa' },
       body: { email },
