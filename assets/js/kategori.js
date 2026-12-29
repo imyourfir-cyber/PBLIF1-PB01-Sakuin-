@@ -33,7 +33,7 @@ function tampilkan() {
             </span>
             <div>
               <div class="fw-semibold">${amankan(k.nama)}</div>
-              <small class="text-body-secondary">${jumlah.length} catatan</small>
+              <small class="text-body-secondary">${jumlah.length} transaksi</small>
             </div>
           </div>
         </td>
@@ -42,7 +42,7 @@ function tampilkan() {
           <button class="btn btn-glass-icon me-1" type="button" onclick="editKategori(${k.id})" title="Ubah kategori" aria-label="Ubah">
             <i class="bi bi-pencil"></i>
           </button>
-          <button class="btn btn-glass-icon text-danger ${dipakai ? 'opacity-50' : ''}" type="button" onclick="hapusKategori(${k.id})" title="${dipakai ? 'Masih dipakai di ' + jumlah.length + ' catatan' : 'Hapus kategori'}" aria-label="Hapus">
+          <button class="btn btn-glass-icon text-danger ${dipakai ? 'opacity-50' : ''}" type="button" onclick="hapusKategori(${k.id})" title="${dipakai ? 'Masih dipakai di ' + jumlah.length + ' transaksi' : 'Hapus kategori'}" aria-label="Hapus">
             <i class="bi bi-trash3"></i>
           </button>
         </td>
@@ -97,9 +97,9 @@ function editKategori(id) {
 
 async function hapusKategori(id) {
   if (daftarTransaksi.some(t => t.kategoriId === id)) {
-    return toast('Kategori ini masih dipakai di catatan keuangan. Hapus atau ubah catatannya dulu ya.', true);
+    return toast('Kategori ini masih dipakai di transaksi. Ubah atau hapus transaksinya terlebih dahulu ya.', true);
   }
-  if (!(await konfirmasiHapus('Kategori dan batas pengeluaran terkait akan ikut terhapus.', 'Hapus Kategori?'))) return;
+  if (!(await konfirmasiHapus('Kategori yang dihapus tidak dapat dikembalikan.', 'Hapus Kategori?'))) return;
 
   const berhasil = await coba(async () => {
     await api('kategori.php', { method: 'DELETE', query: { id } });
